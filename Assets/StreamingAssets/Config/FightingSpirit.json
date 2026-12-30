@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "pointsPerLevel": 100,
+  "light1": 10,
+  "light2": 10,
+  "light3": 15,
+  "light4": 25,
+  "heavy": 20,
+  "chargedHeavy": 35,
+  "parry": 30,
+  "continuationBonus": 10,
+  "blockedRatio": 0.5,
+  "pursuitWindow": 0.35,
+  "breakerWindow": 0.45,
+  "sheatheDuration": 0.35,
+  "sheathedWalkRatio": 0.35,
+  "iai": {
+    "counterWindow": 0.12,
+    "windup": 0.16,
+    "failureRatio": 0.4,
+    "remainderBonus": 0.25,
+    "missStep": 0.35,
+    "level1": {
+      "damage": 40, "postureDamage": 30, "impactLevel": 2,
+      "protection": 0.35, "reach": 1.4, "active": 0.16, "recovery": 0.42
+    },
+    "level2": {
+      "damage": 85, "postureDamage": 65, "impactLevel": 3,
+      "protection": 0.55, "reach": 1.8, "active": 0.24, "recovery": 0.5
+    },
+    "level3": {
+      "damage": 150, "postureDamage": 100, "impactLevel": 4,
+      "protection": 0.8, "reach": 2.1, "active": 0.18, "recovery": 0.7
+    }
+  }
+}

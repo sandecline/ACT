@@ -1,0 +1,6 @@
+{
+  "name": "UnityARPG.PlayModeTests",
+  "rootNamespace": "UnityARPG.Tests",
+  "references": ["UnityARPG.Runtime", "Unity.InputSystem", "Unity.Cinemachine", "UnityEngine.UI"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

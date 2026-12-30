@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "guardAngle": 120,
+  "guardCost": 20,
+  "guardRecovery": 8,
+  "breakDamageRatio": 0.5,
+  "breakStun": 1.2,
+  "parryWindow": 0.16,
+  "missCooldown": 0.4,
+  "parryStamina": 10,
+  "parryPostureDamage": 20,
+  "parryContinuation": 1.8
+}

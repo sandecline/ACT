@@ -1,0 +1,20 @@
+{
+    "utc": "2026-12-29T04:31:41.7635063Z",
+    "unityVersion": "6000.3.24f1",
+    "outputPath": "E:/UnityProjects/ACT/Builds/Windows/UnityARPG-20261229-043124-394/UnityARPG.exe",
+    "result": "Succeeded",
+    "backend": "Mono",
+    "target": "StandaloneWindows64",
+    "buildGuid": "7d294372ec194194a0bd5d8795094082",
+    "milestone": "Combat-C7a",
+    "validationScope": "MenuSettingsHudDeathAndContinuation",
+    "scenes": [
+        "Assets/_Game/Scenes/MainMenu.unity",
+        "Assets/_Game/Scenes/CombatSandbox.unity"
+    ],
+    "development": true,
+    "totalBytes": 175439095,
+    "errors": 0,
+    "warnings": 1,
+    "durationSeconds": 17.0860865
+}

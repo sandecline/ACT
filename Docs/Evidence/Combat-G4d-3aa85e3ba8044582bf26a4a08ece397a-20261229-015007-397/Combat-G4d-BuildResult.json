@@ -1,0 +1,20 @@
+{
+    "utc": "2026-12-28T17:49:23.7756499Z",
+    "unityVersion": "6000.3.24f1",
+    "outputPath": "E:/UnityProjects/ACT/Builds/Windows/UnityARPG-20261228-174906-455/UnityARPG.exe",
+    "result": "Succeeded",
+    "backend": "Mono",
+    "target": "StandaloneWindows64",
+    "buildGuid": "3aa85e3ba8044582bf26a4a08ece397a",
+    "milestone": "Combat-G4d",
+    "validationScope": "MenuSettingsHudDeathAndContinuation",
+    "scenes": [
+        "Assets/_Game/Scenes/MainMenu.unity",
+        "Assets/_Game/Scenes/CombatSandbox.unity"
+    ],
+    "development": true,
+    "totalBytes": 175396768,
+    "errors": 0,
+    "warnings": 1,
+    "durationSeconds": 17.0292626
+}

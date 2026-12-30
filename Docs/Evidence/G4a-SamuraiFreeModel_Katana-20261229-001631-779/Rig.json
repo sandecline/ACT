@@ -1,0 +1,51 @@
+{
+    "unity": "6000.3.24f1",
+    "source": "Assets/Oedo TIME!/SamuraiFreeModel/Prefabs/SamuraiFreeModel_Katana.prefab",
+    "avatar": "SamuraiFreeModel_UnityAvatar",
+    "validHumanoid": true,
+    "rootMotion": false,
+    "skins": 6,
+    "vertices": 7554,
+    "mappedBones": 34,
+    "fingerBones": 12,
+    "incompatibleMaterialSlots": 0,
+    "bounds": {
+        "m_Center": {
+            "x": -2.384185791015625e-7,
+            "y": 0.788978636264801,
+            "z": -0.14199674129486085
+        },
+        "m_Extent": {
+            "x": 0.6866022348403931,
+            "y": 0.7876734137535095,
+            "z": 0.40307772159576418
+        }
+    },
+    "missingOptional": [],
+    "joints": [
+        {
+            "joint": "LeftLowerArm",
+            "endTravel": 0.13243243098258973,
+            "maxVertexTravel": 0.31825393438339236,
+            "movedVertices": 1078
+        },
+        {
+            "joint": "RightLowerArm",
+            "endTravel": 0.13243231177330018,
+            "maxVertexTravel": 0.3234010338783264,
+            "movedVertices": 912
+        },
+        {
+            "joint": "LeftLowerLeg",
+            "endTravel": 0.1900896430015564,
+            "maxVertexTravel": 0.28417614102363589,
+            "movedVertices": 1138
+        },
+        {
+            "joint": "RightLowerLeg",
+            "endTravel": 0.19008971750736237,
+            "maxVertexTravel": 0.284331738948822,
+            "movedVertices": 1175
+        }
+    ]
+}

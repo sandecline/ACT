@@ -1,0 +1,15 @@
+{
+    "utc": "2026-11-07T18:31:16.6124191Z",
+    "unityVersion": "6000.3.24f1",
+    "outputPath": "E:/UnityProjects/ACT/Builds/Windows/UnityARPG-20261107-183101-342/UnityARPG.exe",
+    "result": "Succeeded",
+    "backend": "Mono",
+    "target": "StandaloneWindows64",
+    "buildGuid": "74ce9a30eb7b41359aa389bb517d6ae5",
+    "milestone": "BasicCombat-2D",
+    "development": true,
+    "totalBytes": 171459499,
+    "errors": 0,
+    "warnings": 1,
+    "durationSeconds": 14.987731199999999
+}

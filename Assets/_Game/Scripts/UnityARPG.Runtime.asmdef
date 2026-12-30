@@ -1,0 +1,5 @@
+{
+  "name": "UnityARPG.Runtime",
+  "rootNamespace": "UnityARPG",
+  "references": ["Unity.InputSystem", "Unity.Cinemachine", "UnityEngine.UI"]
+}

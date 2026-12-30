@@ -1,0 +1,16 @@
+{
+    "utc": "2026-11-10T19:24:50.1832496Z",
+    "unityVersion": "6000.3.24f1",
+    "outputPath": "E:/UnityProjects/ACT/Builds/Windows/UnityARPG-20261110-192433-763/UnityARPG.exe",
+    "result": "Succeeded",
+    "backend": "Mono",
+    "target": "StandaloneWindows64",
+    "buildGuid": "9d15a200f7e543fd8d01e9e3538b8304",
+    "milestone": "Continuation-4E1",
+    "validationScope": "Continuation",
+    "development": true,
+    "totalBytes": 171503575,
+    "errors": 0,
+    "warnings": 1,
+    "durationSeconds": 16.1333478
+}

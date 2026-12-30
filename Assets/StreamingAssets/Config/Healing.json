@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "uses": 5,
+  "amount": 35,
+  "applyAt": 0.9,
+  "duration": 1.5,
+  "walkRatio": 0.4
+}

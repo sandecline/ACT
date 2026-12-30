@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "distance": null,
+  "moveDuration": null,
+  "recoveryDuration": null,
+  "cooldown": null,
+  "inputBufferDuration": null,
+  "invulnerabilityStart": null,
+  "invulnerabilityEnd": null,
+  "comboContinuationWindow": null,
+  "dodgeContinuationWindow": null
+}

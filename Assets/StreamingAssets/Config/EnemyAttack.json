@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "detectionRange": null,
+  "attackInterval": null,
+  "execution": {
+    "range": 1.8,
+    "frontHalfAngle": 60,
+    "facingHalfAngle": 45,
+    "gap": 1.1,
+    "damage": 180,
+    "align": 0.28,
+    "thrust": 0.18,
+    "hold": 0.18,
+    "recover": 0.42
+  },
+  "bossTactics": {
+    "mode": "normal",
+    "memory": 8,
+    "maxBias": 1.5,
+    "reaction": 0.32,
+    "thinkTime": 0.32,
+    "easy": {
+      "health": 1800, "posture": 180, "damage": 0.7,
+      "firstChance": 0.5, "secondChance": 0.65, "chaseChance": 0.3,
+      "firstChain": 3, "secondChain": 4
+    },
+    "normal": {
+      "damage": 1,
+      "firstChance": 0.65, "secondChance": 0.8, "chaseChance": 0.6,
+      "firstChain": 3
+    },
+    "hard": {
+      "health": 3200, "posture": 300, "damage": 1.25,
+      "firstChance": 0.75, "secondChance": 0.9, "chaseChance": 0.8,
+      "firstChain": 4, "secondChain": 6
+    }
+  },
+  "bossPhase": {
+    "enabled": true,
+    "maximumHealth": 2500,
+    "threshold": 0.5,
+    "duration": 1.35,
+    "moves": {
+      "chain": 5, "link": 0.09, "range": 6.4,
+      "frenzy": {
+        "weight": 3, "cooldown": 7,
+        "attack": { "damage": 8, "windup": 0.36, "active": 0.1, "recovery": 0.65 }
+      },
+      "finisher": { "damage": 18, "windup": 0.52, "active": 0.14, "recovery": 1.15 },
+      "rift": {
+        "weight": 2, "cooldown": 6,
+        "attack": { "damage": 16, "windup": 0.83, "active": 0.13, "recovery": 0.75 }
+      },
+      "burst": { "damage": 19, "windup": 0.64, "active": 0.16, "recovery": 1.1 },
+      "bloodMoon": {
+        "weight": 3, "cooldown": 5,
+        "attack": { "damage": 16, "windup": 0.86, "active": 0.64, "recovery": 0.8 }
+      },
+      "meteor": {
+        "weight": 2, "cooldown": 12,
+        "attack": { "damage": 30, "windup": 1.42, "active": 0.18, "recovery": 1.55 }
+      }
+    }
+  },
+  "bossApproach": {
+    "enabled": false,
+    "alertRadius": 7,
+    "speed": 2.4,
+    "turnSpeed": 270,
+    "stopDistance": 1.65,
+    "resumeDistance": 1.9
+  },
+  "bossCombo": {
+    "enabled": true,
+    "linkDelay": 0.12,
+    "linkRange": 2.05,
+    "linkHalfAngle": 35,
+    "sweep": {
+      "damage": 10,
+      "windup": 0.55,
+      "active": 0.12,
+      "recovery": 0.58,
+      "hitCenter": { "x": 0, "y": 1, "z": 0.95 },
+      "hitHalfExtents": { "x": 1.05, "y": 0.55, "z": 0.8 }
+    },
+    "returnCut": {
+      "damage": 12,
+      "windup": 0.32,
+      "active": 0.14,
+      "recovery": 0.75,
+      "hitCenter": { "x": 0, "y": 1, "z": 0.95 },
+      "hitHalfExtents": { "x": 0.9, "y": 0.72, "z": 0.8 }
+    }
+  },
+  "bossBranches": {
+    "enabled": true,
+    "seed": 76,
+    "maxChain": 3,
+    "linkDelay": 0.16,
+    "stopWeight": 1,
+    "repeatScale": 0.25,
+    "frontHalfAngle": 32,
+    "close": 1.3,
+    "near": 2.2,
+    "mid": 4.1,
+    "far": 5.8,
+    "landingGap": 1.45,
+    "jumpHeight": 0.85,
+    "shoulderStep": 0.28,
+    "pushDistance": 0.8,
+    "cleave": {
+      "weight": 1, "cooldown": 0,
+      "attack": {
+        "damage": 18, "windup": 0.56, "active": 0.14, "recovery": 0.9,
+        "hitCenter": { "x": 0, "y": 1, "z": 1 },
+        "hitHalfExtents": { "x": 0.55, "y": 0.85, "z": 0.9 }
+      }
+    },
+    "delayed": {
+      "weight": 1, "cooldown": 0,
+      "attack": {
+        "damage": 24, "windup": 1.05, "active": 0.16, "recovery": 1.1,
+        "hitCenter": { "x": 0, "y": 1, "z": 1 },
+        "hitHalfExtents": { "x": 0.6, "y": 0.85, "z": 0.95 }
+      }
+    },
+    "spin": {
+      "weight": 3, "cooldown": 2,
+      "attack": {
+        "damage": 15, "windup": 0.6, "active": 0.22, "recovery": 0.95,
+        "hitCenter": { "x": 0, "y": 1, "z": 0 },
+        "hitHalfExtents": { "x": 1.9, "y": 0.85, "z": 1.9 }
+      }
+    },
+    "thrust": {
+      "weight": 3, "cooldown": 3,
+      "attack": {
+        "damage": 16, "windup": 0.7, "active": 0.16, "recovery": 0.95,
+        "hitCenter": { "x": 0, "y": 1, "z": 1 },
+        "hitHalfExtents": { "x": 0.4, "y": 0.85, "z": 0.85 }
+      }
+    },
+    "shoulder": {
+      "weight": 3, "cooldown": 4,
+      "attack": {
+        "damage": 9, "windup": 0.46, "active": 0.12, "recovery": 0.8,
+        "hitCenter": { "x": 0, "y": 1, "z": 0.6 },
+        "hitHalfExtents": { "x": 0.6, "y": 0.85, "z": 0.58 }
+      }
+    },
+    "grab": {
+      "weight": 2, "cooldown": 10,
+      "attack": {
+        "damage": 28, "windup": 0.85, "active": 0.14, "recovery": 1.2,
+        "hitCenter": { "x": 0, "y": 1, "z": 0.62 },
+        "hitHalfExtents": { "x": 0.48, "y": 0.85, "z": 0.52 }
+      }
+    },
+    "grabMotion": {
+      "step": 0.22, "gap": 1.04, "height": 0.48,
+      "lift": 0.44, "slam": 0.2, "down": 0.42, "rise": 0.52
+    },
+    "leap": {
+      "weight": 3, "cooldown": 8,
+      "attack": {
+        "damage": 26, "windup": 1.15, "active": 0.18, "recovery": 1.35,
+        "hitCenter": { "x": 0, "y": 1, "z": 0.95 },
+        "hitHalfExtents": { "x": 0.8, "y": 0.85, "z": 1 }
+      }
+    }
+  },
+  "bossDefense": {
+    "enabled": true,
+    "range": 2.2,
+    "guardHalfAngle": 60,
+    "raise": 0.18,
+    "hold": 0.7,
+    "recoil": 0.18,
+    "counterRange": 2.05,
+    "counterHalfAngle": 35,
+    "counter": {
+      "damage": 12,
+      "windup": 0.42,
+      "active": 0.14,
+      "recovery": 0.75,
+      "hitCenter": { "x": 0, "y": 1, "z": 0.95 },
+      "hitHalfExtents": { "x": 0.9, "y": 0.72, "z": 0.8 }
+    },
+    "retreatDistance": 0.9,
+    "retreatTime": 0.3,
+    "settle": 0.25
+  },
+  "impactLevel": 1,
+  "canIaiCounter": true,
+  "windupResistance": 1,
+  "activeResistance": 1,
+  "stunDuration": 0.3,
+  "posture": {
+    "maximum": 250,
+    "delay": 5,
+    "recovery": 12,
+    "staggerTime": 0.5,
+    "vulnerableTime": 2.5,
+    "riseTime": 1
+  },
+  "damage": null,
+  "windup": null,
+  "active": null,
+  "recovery": null,
+  "hitCenter": null,
+  "hitHalfExtents": null
+}

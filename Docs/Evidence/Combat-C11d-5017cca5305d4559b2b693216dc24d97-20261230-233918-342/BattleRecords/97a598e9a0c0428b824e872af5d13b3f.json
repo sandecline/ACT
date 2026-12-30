@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "97a598e9a0c0428b824e872af5d13b3f",
+  "build": "0.1.0/5017cca5305d4559b2b693216dc24d97",
+  "config": "v1/r-/39c8d8aaf9a5898b7dbbec67b13f2938",
+  "mode": "Validation",
+  "difficulty": "Hard",
+  "startedUtc": "2026-12-30T15:39:58.1286404Z",
+  "outcome": "Victory",
+  "seconds": 7.4883333971088426,
+  "phaseOne": 7.4883333971088426,
+  "phaseTwo": 0.0,
+  "playerHealth": 45.0,
+  "bossHealth": 0.0,
+  "damageDealt": 3200.0,
+  "damageTaken": 55.0,
+  "restored": 0.0,
+  "doses": 0,
+  "remainingDoses": 5,
+  "blocks": 0,
+  "guardBreaks": 0,
+  "dodges": 0,
+  "parryAttempts": 0,
+  "parries": 0,
+  "fourCuts": 0,
+  "continuationOffers": 0,
+  "continuations": 0,
+  "breaks": 0,
+  "executions": 0,
+  "spiritGained": 0.0,
+  "spiritSpent": 0.0,
+  "spiritOverflow": 0.0,
+  "attacks": [],
+  "incoming": [
+    {
+      "move": "Sweep",
+      "uses": 2,
+      "hits": 2,
+      "counters": 0,
+      "damage": 25.0
+    },
+    {
+      "move": "ReturnCut",
+      "uses": 2,
+      "hits": 2,
+      "counters": 0,
+      "damage": 30.0
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# Unity 自动生成目录与本机缓存
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Bb]uild/
+/[Bb]uilds/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/.vs/
+/.idea/
+/.vscode/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.opendb
+*.VC.db
+*.pdb
+*.mdb
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+/sysinfo.txt
+/crashlytics-build.properties
+.DS_Store
+Thumbs.db
+
+# Oedo TIME! 的原始模型与改版均不可作为素材公开分发。
+/Assets/Oedo TIME!.meta
+/Assets/Oedo TIME!/SamuraiFreeModel.meta
+/Assets/Oedo TIME!/SamuraiFreeModel/
+
+# 学校原始表格与本机生成的测试输出。已选入版本库的证据继续跟踪。
+/Docs/*.docx
+/Docs/Evidence/

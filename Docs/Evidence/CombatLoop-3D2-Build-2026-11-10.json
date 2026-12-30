@@ -1,0 +1,16 @@
+{
+    "utc": "2026-11-09T20:38:24.8619253Z",
+    "unityVersion": "6000.3.24f1",
+    "outputPath": "E:/UnityProjects/ACT/Builds/Windows/UnityARPG-20261109-203808-871/UnityARPG.exe",
+    "result": "Succeeded",
+    "backend": "Mono",
+    "target": "StandaloneWindows64",
+    "buildGuid": "ac29f171514b4adc991ab8fadfd77f3e",
+    "milestone": "CombatLoop-3D2",
+    "validationScope": "CombatLoop",
+    "development": true,
+    "totalBytes": 171500791,
+    "errors": 0,
+    "warnings": 1,
+    "durationSeconds": 15.700270799999999
+}

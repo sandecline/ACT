@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "staminaMaximum": 100,
+  "staminaRecovery": 25,
+  "recoveryDelay": 0.8,
+  "exhaustedDelay": 1.3,
+  "sprintCostPerSecond": 8,
+  "dodgeCost": 20,
+  "light1Cost": 10,
+  "light2Cost": 10,
+  "light3Cost": 14,
+  "light4Cost": 20,
+  "heavyCost": 22,
+  "chargedHeavyCost": 30,
+  "pursuitCost": 10,
+  "breakerCost": 12,
+  "sheatheCost": 5,
+  "sheathedCostPerSecond": 10,
+  "drawSlashCost": 12
+}
