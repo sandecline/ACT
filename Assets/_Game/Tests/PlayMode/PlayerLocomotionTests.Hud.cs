@@ -29,8 +29,13 @@ namespace UnityARPG.Tests
             receiver.TryReceiveDamage(23); yield return Frames(2);
             Assert.That(HudPart<Text>("PlayerValue").text, Is.EqualTo("77 / 100"));
             Assert.That(HudFill("PlayerFill"), Is.EqualTo(0.77f).Within(0.001f));
+            Assert.That(HudFill("PlayerFillLoss"), Is.GreaterThan(0.77f), "受击时应短暂显示损失量");
+            UiEvidenceCapture.Save("CombatHUD-UI4-Editor-2026-11-17/HealthLoss.png");
+            yield return Frames(30);
+            Assert.That(HudFill("PlayerFillLoss"), Is.EqualTo(0.77f).Within(0.001f));
             receiver.Health.ResetForEncounter(); yield return Frames(2);
             Assert.That(HudFill("PlayerFill"), Is.EqualTo(1));
+            Assert.That(HudFill("PlayerFillLoss"), Is.EqualTo(1), "生命恢复后应立即清除残影");
             receiver.TryReceiveDamage(999); yield return Frames(2);
             Assert.That(HudPart<Text>("PlayerValue").text, Is.EqualTo("0 / 100"));
             Assert.That(HudFill("PlayerFill"), Is.Zero);
@@ -55,6 +60,7 @@ namespace UnityARPG.Tests
             Assert.That(Lock.CurrentTarget, Is.Not.EqualTo(center));
             Assert.That(HudPart<Text>("TargetName").text, Is.EqualTo(Lock.CurrentTarget.DisplayName));
             Assert.That(HudPart<Text>("TargetValue").text, Is.EqualTo("100 / 100"));
+            Assert.That(HudFill("TargetFillLoss"), Is.EqualTo(HudFill("TargetFill")), "切换锁定时不应沿用上一个目标的残影");
             var point = Camera.main.WorldToViewportPoint(Lock.CurrentTarget.AimPosition);
             var marker = HudPart<RectTransform>("LockMarker");
             Assert.That(HudPanelVisible("LockMarker"), Is.True);

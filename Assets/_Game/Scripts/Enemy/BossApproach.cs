@@ -9,6 +9,7 @@ namespace UnityARPG.Enemy
     {
         private readonly BossApproachConfig config;
         private readonly BossMotor motor;
+        internal BossMotor Motor => motor;
         private double finishedAt;
         private bool holding;
         private float advanceDistance;

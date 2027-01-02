@@ -16,6 +16,10 @@ namespace UnityARPG.Enemy
         [SerializeField, Min(0.1f)] private float detectionRange = 2.2f;
         [SerializeField, Min(0)] private float attackInterval = 0.8f;
         private readonly MeleeHitCollector hits = new();
+        private BossMotor strideMotor;
+        private Vector3 strideDirection;
+        private float strideDistance;
+        internal float BladeExtension => config?.BladeExtension ?? 0;
         public ulong AttackSequence => hits.Sequence;
         public double LastHitTime => hits.LastHitTime;
         private ActorHealth health;
@@ -121,6 +125,10 @@ namespace UnityARPG.Enemy
                 health.Died += Approach.Finish;
                 player.Health.Died += Approach.Finish;
             }
+            // 练习场的原地对手只在发力时跟步，不接入首领的主动追击。
+            if (Approach != null) strideMotor = Approach.Motor;
+            else if (config?.Attack.StepDistance > 0 && TryGetComponent<CapsuleCollider>(out var capsule))
+                strideMotor = new BossMotor(capsule, obstructionMask);
             Posture = new EnemyPosture(posture, Tactics?.Profile.Posture);
             health.Reset += ResetPosture;
             exchange = playerAttacks?.Exchange;
@@ -158,6 +166,7 @@ namespace UnityARPG.Enemy
             Tactics?.Reset();
             Posture.Reset();
             Approach?.Reset();
+            if (Approach == null) strideMotor?.Reset();
             combo?.Reset();
         }
 
@@ -247,11 +256,25 @@ namespace UnityARPG.Enemy
             elapsed += Time.deltaTime;
             if (combo != null && previous < Timing.Windup)
                 Approach.AdvanceStrike(CurrentStrike, config.Branches, previous / Timing.Windup, elapsed / Timing.Windup);
+            if (strideDistance > 0 && previous < Timing.Windup)
+                AdvanceStride(previous, elapsed);
             // 覆盖帧区间，低帧率跨过整个生效段也只判定本次攻击一次。
             hits.Advance(previous, elapsed, Timing);
             Phase = elapsed < Timing.Windup ? AttackPhase.Windup
                 : elapsed < Timing.ActiveEnd ? AttackPhase.Active : AttackPhase.Recovery;
             if (hits.HasActiveStep && CurrentStrike != BossStrike.Grab) exchange?.ResolveIaiWindow(hits.ContactTime);
+        }
+
+        private void AdvanceStride(float previous, float current)
+        {
+            // 起手时已确定方向和最大步长。沉锋停剑时不移动，对方靠近只会缩短剩余步幅。
+            var start = Timing.Windup * (CurrentStrike == BossStrike.DelayedCleave ? 0.78f : 0.61f);
+            var from = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, Timing.Windup, previous));
+            var to = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, Timing.Windup, current));
+            if (to <= from) return;
+            var gap = Vector3.Dot(player.transform.position - transform.position, strideDirection);
+            var step = Mathf.Min(strideDistance * (to - from), gap - config.StopGap);
+            if (step <= 0 || !strideMotor.Advance(strideDirection, step)) strideDistance = 0;
         }
 
         private void BeginStrike()
@@ -260,6 +283,15 @@ namespace UnityARPG.Enemy
             if (combo != null)
                 Approach.PrepareStrike(CurrentStrike, config.Branches, transform.forward,
                     player.transform.position - transform.position);
+            strideDirection = transform.forward;
+            var distance = combo?.Current?.StepDistance ?? config?.Attack.StepDistance ?? 0;
+            // 已有突进、投技、跃击或地面判定的招式继续使用其原本的位移。
+            var stepAllowed = CurrentStrike is BossStrike.None or BossStrike.Sweep or BossStrike.ReturnCut
+                or BossStrike.Counter or BossStrike.Cleave or BossStrike.DelayedCleave
+                or BossStrike.Frenzy or BossStrike.FrenzyReturn or BossStrike.FrenzyFinish or BossStrike.Rift;
+            strideDistance = strideMotor == null || !stepAllowed || distance <= 0 ? 0
+                : Mathf.Clamp(Vector3.Dot(player.transform.position - transform.position, strideDirection)
+                    - config.StopGap, 0, distance);
             hits.Begin(config?.Attack.Impact ?? AttackImpact.Defaults("enemy"), this);
             Phase = AttackPhase.Windup;
         }
@@ -341,6 +373,7 @@ namespace UnityARPG.Enemy
             Phase = AttackPhase.Idle;
             elapsed = 0;
             cooldown = AttackInterval;
+            strideDistance = 0;
             hits.End();
         }
 

@@ -15,6 +15,7 @@ namespace UnityARPG.Enemy
         private bool posed;
         private Renderer bodyRenderer, bladeRenderer;
         private BossHazardView hazard;
+        private EnemyWindupView windup;
         public BossRig Rig { get; private set; }
         public bool RigVisible => Rig != null && Rig.Root.gameObject.activeSelf;
         private static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
@@ -35,8 +36,13 @@ namespace UnityARPG.Enemy
 
         private void Start()
         {
-            if ((attacks.BattlePhase != null || EncounterSelection.Drill is BossStrike.BloodMoon or BossStrike.Meteor or BossStrike.Rift) && blade && blade.TryGetComponent<Renderer>(out var sword))
-                hazard = new BossHazardView(transform, sword.sharedMaterial, attacks.transform.position.y);
+            if (blade && blade.TryGetComponent<Renderer>(out var sword))
+            {
+                blade.localScale += Vector3.forward * attacks.BladeExtension;
+                windup = new EnemyWindupView(transform, blade, sword.sharedMaterial);
+                if (attacks.BattlePhase != null || EncounterSelection.Drill is BossStrike.BloodMoon or BossStrike.Meteor or BossStrike.Rift)
+                    hazard = new BossHazardView(transform, sword.sharedMaterial, attacks.transform.position.y);
+            }
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-unityarpg-graybox") < 0)
                 SetRigVisible(true);
         }
@@ -55,13 +61,14 @@ namespace UnityARPG.Enemy
                 var profile = Resources.Load<BossRigProfile>(BossRigProfile.Resource);
                 if (!profile || !profile.Available || !transform.parent.TryGetComponent(out bodyRenderer)
                     || !blade.TryGetComponent(out bladeRenderer)) return;
-                Rig = new BossRig(profile, transform, attacks.transform);
+                Rig = new BossRig(profile, transform, attacks.transform, attacks.BladeExtension);
             }
             Rig.Root.gameObject.SetActive(visible);
             bladeRenderer.forceRenderingOff = bodyRenderer.forceRenderingOff = visible;
             if (attacks.TryGetComponent<TargetHitFeedback>(out var feedback))
                 feedback.SetCharacter(visible ? Rig.Body : null);
             Rig.Reset();
+            windup?.Clear();
         }
 
         private void OnEnable()
@@ -74,6 +81,7 @@ namespace UnityARPG.Enemy
         {
             SampleGraybox();
             if (RigVisible) Rig.Sample(attacks, blade, Time.deltaTime);
+            windup?.Sample(attacks, RigVisible ? Rig : null);
             hazard?.Sample(attacks);
         }
 
@@ -93,6 +101,15 @@ namespace UnityARPG.Enemy
             var segment = attacks.Phase == AttackPhase.Windup ? 0 : attacks.Phase == AttackPhase.Active ? 1 : 2;
             // 规则计时映射到灰盒动画，前摇后撤抬起，生效前伸，后摇收回；动画不负责扣血。
             Sample(Strike, Mathf.Min(0.9999f, (segment + attacks.PhaseProgress) / 3));
+            // 单招练习场沿用原片段，挥剑时另叠加从右肩拉开到左侧收剑的弧度。
+            if (blade && attacks.BladeExtension > 0)
+            {
+                var t = attacks.PhaseProgress;
+                var yaw = segment == 0 ? Mathf.Sin(Mathf.PI * t) * 65
+                    : segment == 1 ? -72 * t : -72 * (1 - t);
+                blade.localRotation = Quaternion.Euler(0, yaw, 0) * restRotation;
+                posed = true;
+            }
         }
 
         private void Sample(int state, float progress)
@@ -111,6 +128,7 @@ namespace UnityARPG.Enemy
 
         private void OnDisable()
         {
+            windup?.Clear();
             if (animator == null)
                 return;
             Sample(Idle, 0);

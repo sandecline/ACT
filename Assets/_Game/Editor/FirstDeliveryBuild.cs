@@ -46,7 +46,7 @@ namespace UnityARPG.Editor
 
         [MenuItem("UnityARPG/Build/Build Combat Config Windows64")]
         public static void BuildCombatConfigWindows() =>
-            BuildWindowsForMilestone("Combat-C11g", true, true, true, true);
+            BuildWindowsForMilestone("Combat-C16c", true, true, true, true);
 
         private static void BuildWindowsForMilestone(string milestone, bool validateCombat,
             bool validateEncounter = false, bool validateContinuation = false, bool includeMenu = false)
@@ -123,7 +123,7 @@ namespace UnityARPG.Editor
             File.WriteAllText($"Logs/{milestone}-BuildResult.json", JsonUtility.ToJson(evidence, true), new UTF8Encoding(false));
             if (summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException($"构建未成功：{summary.result}，错误 {summary.totalErrors}。");
-            if (milestone == "Combat-C11g")
+            if (milestone == "Combat-C16c")
                 File.WriteAllText(Path.Combine(folder, "BossPreview.cmd"),
                     "@echo off\r\nstart \"\" \"%~dp0UnityARPG.exe\" -unityarpg-boss\r\n", new UTF8Encoding(false));
             Debug.Log($"[{milestone}] BUILD PASS: {summary.outputPath}; bytes={summary.totalSize}; warnings={summary.totalWarnings}");

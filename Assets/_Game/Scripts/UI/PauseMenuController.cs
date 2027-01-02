@@ -280,6 +280,7 @@ namespace UnityARPG.UI
             if (results != null && opponent != null) results.Show(attacks, opponent, health.IsAlive);
             else deathTitle.text = attacks != null && attacks.Exchange != null
                 && attacks.Exchange.Outcome == DuelOutcome.MutualDefeat ? "同归于尽" : "你已倒下";
+            deathTitle.color = health.IsAlive ? MenuTheme.Gold : new Color32(255, 157, 129, 255);
             deathInputReady = false; deathOpenedFrame = Time.frameCount;
             if (resultFade)
             {

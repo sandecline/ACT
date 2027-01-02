@@ -28,20 +28,20 @@ namespace UnityARPG.Enemy
         }
 
         private static readonly Pose Rest = new(new Vector3(0.45f, 0, 0.1f), 0, 0);
-        private static readonly Pose Pull = new(new Vector3(0.32f, 0.24f, -0.08f), 108, -14);
-        private static readonly Pose SweepStart = new(new Vector3(0.3f, 0.12f, 0.63f), 35, 0);
-        private static readonly Pose SweepEnd = new(new Vector3(-0.39f, -0.05f, 0.47f), -64, 8);
-        private static readonly Pose Low = new(new Vector3(-0.31f, -0.19f, 0.16f), -83, 25);
-        private static readonly Pose RiseStart = new(new Vector3(-0.26f, -0.15f, 0.64f), -30, 18);
-        private static readonly Pose High = new(new Vector3(0.37f, 0.36f, 0.48f), 52, -44);
+        private static readonly Pose Pull = new(new Vector3(0.43f, 0.32f, -0.13f), 123, -21);
+        private static readonly Pose SweepStart = new(new Vector3(0.22f, 0.12f, 0.75f), 12, 0);
+        private static readonly Pose SweepEnd = new(new Vector3(-0.46f, -0.1f, 0.4f), -87, 9);
+        private static readonly Pose Low = new(new Vector3(-0.38f, -0.22f, 0.1f), -105, 22);
+        private static readonly Pose RiseStart = new(new Vector3(-0.21f, -0.1f, 0.74f), -14, 11);
+        private static readonly Pose High = new(new Vector3(0.42f, 0.39f, 0.41f), 72, -47);
         // 近身正视时玩家头部会遮住腰前，举剑到肩高，退步时向持剑侧收回。
         private static readonly Pose Guard = new(new Vector3(0.48f, 0.51f, 0.5f), -90, -16);
         private static readonly Pose Brace = new(new Vector3(0.38f, 0.36f, 0.46f), -96, -40);
         private static readonly Pose Withdraw = new(new Vector3(0.62f, 0.12f, 0.24f), 42, 16);
         private static readonly Pose Overhead = new(new Vector3(0.12f, 0.86f, 0.12f), 6, -96);
         private static readonly Pose Lean = new(new Vector3(0.34f, 0.73f, -0.22f), 34, -138);
-        private static readonly Pose Falling = new(new Vector3(0.04f, 0.55f, 0.57f), 5, -35);
-        private static readonly Pose Impact = new(new Vector3(0.05f, -0.31f, 0.64f), 5, 38);
+        private static readonly Pose Falling = new(new Vector3(0.04f, 0.31f, 0.77f), 5, -14);
+        private static readonly Pose Impact = new(new Vector3(0.05f, -0.31f, 0.63f), 5, 25);
         private static readonly Pose Aim = new(new Vector3(0.54f, 0.33f, 0.06f), -7, -8);
         private static readonly Pose Point = new(new Vector3(0.05f, 0.04f, 0.88f), -2, 0);
         private static readonly Pose SpinPull = new(new Vector3(0.54f, 0.04f, -0.15f), 103, 6);

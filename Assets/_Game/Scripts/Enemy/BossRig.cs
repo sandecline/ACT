@@ -10,6 +10,8 @@ namespace UnityARPG.Enemy
         private readonly GameObject model;
         private readonly BossSwordGrip grip;
         private readonly Transform[] bones, upperBody;
+        private readonly Transform chest;
+        private readonly Quaternion chestRest;
         private readonly Quaternion[] ready;
         private readonly Quaternion[] rotations;
         private readonly Vector3[] positions;
@@ -22,10 +24,14 @@ namespace UnityARPG.Enemy
         private float clock, blend, referenceWeight;
         public Transform Root { get; }
         public Transform Sword { get; }
+        internal Vector3 FreeHand => grip.FreeHand;
+        internal Vector3 Tip => Sword.TransformPoint(Vector3.up * tipHeight);
+        private readonly float tipHeight;
         public Renderer Body { get; }
+        private readonly TargetHitFeedback hitFeedback;
         internal AnimationClip Collapse => profile.collapse;
 
-        internal BossRig(BossRigProfile settings, Transform pivot, Transform actor)
+        internal BossRig(BossRigProfile settings, Transform pivot, Transform actor, float extension)
         {
             profile = settings;
             Root = new GameObject("BossRig").transform;
@@ -39,14 +45,35 @@ namespace UnityARPG.Enemy
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
             Body = model.transform.Find(profile.torso).GetComponent<SkinnedMeshRenderer>();
+            hitFeedback = actor.GetComponent<TargetHitFeedback>();
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
                 skin.sharedMaterial = profile.armor;
-            Sword = Object.Instantiate(profile.sword, Root, false).transform;
-            Sword.localScale *= profile.swordScale;
+            Sword = new GameObject("SwordGrip").transform;
+            Sword.SetParent(Root, false);
+            var shape = Object.Instantiate(profile.sword, Sword, false).transform;
+            shape.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            shape.localScale *= profile.swordScale;
             swordMesh = Sword.GetComponentInChildren<MeshRenderer>();
+            // 从实际模型包围盒求沿剑轴最远的点，换模型或缩放后仍跟随剑尖。
+            var bounds = swordMesh.localBounds;
+            for (var i = 0; i < 8; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? bounds.min.x : bounds.max.x,
+                    (i & 2) == 0 ? bounds.min.y : bounds.max.y, (i & 4) == 0 ? bounds.min.z : bounds.max.z);
+                tipHeight = Mathf.Max(tipHeight, Sword.InverseTransformPoint(swordMesh.transform.TransformPoint(corner)).y);
+            }
+            // 剑身沿本地 Y 轴延伸，双手仍以独立握点定位，护手以下保留足够的握柄。
+            if (tipHeight > 0.15f && extension > 0)
+            {
+                var factor = 1 + extension / (tipHeight - 0.1f);
+                tipHeight += extension;
+                shape.localScale = Vector3.Scale(shape.localScale, new Vector3(1, factor, 1));
+                shape.localPosition = Vector3.up * (0.1f * (1 - factor));
+            }
             foreach (var mesh in Sword.GetComponentsInChildren<MeshRenderer>())
                 mesh.sharedMaterial = profile.steel;
-            var chest = model.transform.Find(profile.chest);
+            chest = model.transform.Find(profile.chest);
+            chestRest = chest.localRotation;
             grip = new BossSwordGrip(profile, chest, Sword);
             profile.idle.SampleAnimation(model, 0);
             upperBody = chest.GetComponentsInChildren<Transform>();
@@ -113,7 +140,10 @@ namespace UnityARPG.Enemy
                 clock = 0;
                 if (clip == profile.hit || clip == profile.idle || clip == profile.walk) time = 0;
             }
+            chest.localRotation = chestRest;
             clip.SampleAnimation(model, time * clip.length);
+            if (action.IsAttacking && !action.IsStunned && !action.Posture.IsBroken)
+                AccentSwing(action, clip);
             UpdateSwordColor(action.BattlePhase);
             // 步行片段原本空手摆臂，保留步法和腰部运动，胸部以上保持持剑姿态。
             if (clip == profile.walk)
@@ -123,11 +153,39 @@ namespace UnityARPG.Enemy
                 blend = Mathf.Max(0, blend - delta / 0.085f);
                 BlendPose(blend);
             }
+            // 只让上身短暂后仰，霸体攻击中减轻幅度，保留敌人的前摇与武器判定。
+            if (hitFeedback && hitFeedback.Recoil > 0 && !action.Posture.IsBroken && !guide)
+            {
+                var recoil = hitFeedback.Recoil * (action.IsAttacking ? 5 : 13);
+                chest.rotation = Quaternion.AngleAxis(-recoil, Root.right) * chest.rotation;
+            }
             referenceWeight = Mathf.MoveTowards(referenceWeight, guide ? 1 : 0, delta / 0.1f);
             if (action.CurrentStrike == BossStrike.Grab)
                 grip.ReachForPlayer(blade, action);
             else
-                grip.Apply(blade, referenceWeight, clip == profile.chop ? time : 0);
+                grip.Apply(blade, action, referenceWeight, clip == profile.chop ? time : 0);
+        }
+
+        // 只在原片段上叠加躯干转动。停剑阶段使用固定权重，接触后让重心跟随武器通过中线。
+        private void AccentSwing(EnemyAttackController action, AnimationClip clip)
+        {
+            if (clip != profile.slice && clip != profile.chop && clip != profile.thrust) return;
+            if (action.GroundBurst) return;
+            var t = action.PhaseProgress;
+            var waiting = action.CurrentStrike == BossStrike.DelayedCleave;
+            var pull = action.Phase == AttackPhase.Windup
+                ? Mathf.SmoothStep(0, 1, t / (waiting ? 0.42f : 0.58f))
+                    * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(waiting ? 0.78f : 0.64f, 1, t))) : 0;
+            var follow = action.Phase switch
+            {
+                AttackPhase.Windup => Mathf.SmoothStep(0, 0.65f, Mathf.InverseLerp(waiting ? 0.78f : 0.64f, 1, t)),
+                AttackPhase.Active => Mathf.SmoothStep(0.65f, 1, t),
+                _ => Mathf.SmoothStep(1, 0, t)
+            };
+            var reverse = action.CurrentStrike is BossStrike.ReturnCut or BossStrike.Counter or BossStrike.FrenzyReturn;
+            var twist = (reverse ? -1 : 1) * (clip == profile.slice ? 23 : 10) * (pull - follow);
+            var lean = (clip == profile.slice ? 9 : 16) * follow - (clip == profile.chop ? 9 : 4) * pull;
+            chest.rotation = Quaternion.AngleAxis(twist, Root.up) * Quaternion.AngleAxis(lean, Root.right) * chest.rotation;
         }
 
         private void UpdateSwordColor(BossPhase phase)
@@ -191,7 +249,7 @@ namespace UnityARPG.Enemy
                 case BossStrike.FrenzyReturn:
                 case BossStrike.ReturnCut:
                 case BossStrike.Counter:
-                    time = Segment(0.29f, 0.37f, 0.5f, 1);
+                    time = Segment(0.29f, 0.394f, 0.5f, 1);
                     return profile.slice;
                 case BossStrike.Thrust:
                     time = Segment(0, 0.31f, 0.54f, 1);
@@ -223,7 +281,7 @@ namespace UnityARPG.Enemy
                     return profile.chop;
                 default:
                     // 横断从右向左，回锋沿相反方向切回。
-                    time = Segment(1, 0.44f, 0.35f, 0);
+                    time = Segment(1, 0.405f, 0.35f, 0);
                     return profile.slice;
             }
         }

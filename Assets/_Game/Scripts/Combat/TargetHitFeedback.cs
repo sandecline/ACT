@@ -17,6 +17,7 @@ namespace UnityARPG.Combat
         private Color characterColor;
         private float remaining;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        internal float Recoil => remaining > 0 ? Mathf.SmoothStep(0, 1, remaining / flashDuration) : 0;
 
         internal void SetCharacter(Renderer body)
         {
@@ -53,7 +54,7 @@ namespace UnityARPG.Combat
             if (!receiver.Health.IsAlive || (input != null && !input.IsGameplayActive))
                 return;
             remaining = flashDuration;
-            SetColor(flashColor);
+            SetColor(ImpactColor);
         }
 
         private void Update()
@@ -61,8 +62,12 @@ namespace UnityARPG.Combat
             if (remaining <= 0 || Time.timeScale <= 0)
                 return;
             remaining = Mathf.Max(0, remaining - Time.deltaTime);
-            SetColor(Color.Lerp(normalColor, flashColor, remaining / flashDuration));
+            SetColor(Color.Lerp(normalColor, ImpactColor, Intensity));
         }
+
+        private Color ImpactColor => input ? new Color(2.5f, 0.31f, 0.2f)
+            : new Color(flashColor.r * 2.6f, flashColor.g * 1.48f, flashColor.b, flashColor.a);
+        private float Intensity => Mathf.Clamp01(remaining / flashDuration * 1.4f);
 
         private void SetColor(Color color)
         {
@@ -74,7 +79,7 @@ namespace UnityARPG.Combat
             if (character != null)
             {
                 character.GetPropertyBlock(properties);
-                properties.SetColor(BaseColor, Color.Lerp(characterColor, flashColor, remaining / flashDuration));
+                properties.SetColor(BaseColor, Color.Lerp(characterColor, ImpactColor, Intensity));
                 character.SetPropertyBlock(properties);
             }
         }

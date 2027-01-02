@@ -51,6 +51,7 @@ namespace UnityARPG.Enemy
         private readonly Transform sword;
         private readonly BossRigProfile settings;
         private readonly float back, front;
+        internal Vector3 FreeHand => left.Slot.position;
 
         internal BossSwordGrip(BossRigProfile profile, Transform chest, Transform weapon)
         {
@@ -92,7 +93,7 @@ namespace UnityARPG.Enemy
             left.Reach(left.Limit(Vector3.Lerp(support, target, weight)));
         }
 
-        internal void Apply(Transform reference, float weight, float chopTime)
+        internal void Apply(Transform reference, EnemyAttackController action, float weight, float chopTime)
         {
             var rotation = right.Slot.rotation;
             var center = (right.Slot.position + left.Slot.position) * 0.5f;
@@ -116,6 +117,28 @@ namespace UnityARPG.Enemy
                 center = Vector3.Lerp(center, root.TransformPoint(settings.raisedCenter), lift);
                 var high = root.TransformDirection(settings.raisedDirection).normalized;
                 rotation = Quaternion.Slerp(rotation, Quaternion.FromToRotation(rotation * Vector3.up, high) * rotation, lift);
+            }
+            // 在实际发力点前送剑柄，并把剑锋带向已锁定的攻击轴。双臂的可达范围在下方统一约束。
+            if (action.IsAttacking && action.CurrentStrike is BossStrike.Sweep or BossStrike.ReturnCut
+                or BossStrike.Frenzy or BossStrike.FrenzyReturn or BossStrike.Counter or BossStrike.Thrust
+                or BossStrike.Cleave or BossStrike.DelayedCleave or BossStrike.Leap or BossStrike.FrenzyFinish or BossStrike.Rift)
+            {
+                var root = sword.parent;
+                var start = action.CurrentStrike == BossStrike.DelayedCleave ? 0.78f : 0.68f;
+                var t = action.PhaseProgress;
+                var thrust = action.CurrentStrike == BossStrike.Thrust;
+                var force = action.Phase switch
+                {
+                    Combat.AttackPhase.Windup => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(start, 1, t)),
+                    Combat.AttackPhase.Active => thrust ? 1 : Mathf.SmoothStep(1, 0, t / 0.82f),
+                    _ => thrust ? Mathf.SmoothStep(1, 0, t / 0.45f) : 0
+                };
+                var high = chopTime > 0;
+                var hand = root.TransformPoint(0, high ? 1.23f : 1.06f, thrust ? 0.99f : 0.88f);
+                center = Vector3.Lerp(center, hand, force * 0.83f);
+                var aim = root.forward - root.up * (high ? 0.17f : 0.025f);
+                var aligned = Quaternion.FromToRotation(rotation * Vector3.up, aim) * rotation;
+                rotation = Quaternion.Slerp(rotation, aligned, force * (thrust ? 1 : 0.87f));
             }
             var axis = rotation * Vector3.up;
             var offset = axis * (front - back);

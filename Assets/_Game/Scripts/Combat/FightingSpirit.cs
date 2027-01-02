@@ -8,21 +8,25 @@ namespace UnityARPG.Combat
     {
         public double PointsPerLevel { get; }
         public double Parry { get; }
+        public double IaiReward { get; }
         public double ContinuationBonus { get; }
         public double BlockedRatio { get; }
         public float PursuitWindow { get; }
         public float BreakerWindow { get; }
+        public float SheatheWindow { get; }
+        public float SheatheChordMs { get; }
         public float SheatheDuration { get; }
         public float SheathedWalkRatio { get; }
         public IaiConfig Iai { get; }
         private readonly double[] light;
-        private readonly double heavy, chargedHeavy;
+        private readonly double heavy, chargedHeavy, drawSlash;
 
         internal SpiritConfig(JObject fields)
         {
             CheckFields(fields, "schemaVersion", "revision", "pointsPerLevel", "light1", "light2", "light3",
-                "light4", "heavy", "chargedHeavy", "parry", "continuationBonus", "blockedRatio",
-                "pursuitWindow", "breakerWindow", "sheatheDuration", "sheathedWalkRatio", "iai");
+                "light4", "heavy", "chargedHeavy", "parry", "drawSlash", "iaiReward", "continuationBonus", "blockedRatio",
+                "pursuitWindow", "breakerWindow", "sheatheWindow", "sheatheChordMs",
+                "sheatheDuration", "sheathedWalkRatio", "iai");
             Iai = new IaiConfig(fields["iai"]);
             PointsPerLevel = ReadNumber(fields["pointsPerLevel"], 1) ?? 100;
             light = new double[]
@@ -33,10 +37,14 @@ namespace UnityARPG.Combat
             heavy = ReadNumber(fields["heavy"], 0) ?? 20;
             chargedHeavy = ReadNumber(fields["chargedHeavy"], 0) ?? 35;
             Parry = ReadNumber(fields["parry"], 0) ?? 30;
+            drawSlash = ReadNumber(fields["drawSlash"], 0) ?? 15;
+            IaiReward = ReadNumber(fields["iaiReward"], 0) ?? 50;
             ContinuationBonus = ReadNumber(fields["continuationBonus"], 0) ?? 10;
             BlockedRatio = ReadNumber(fields["blockedRatio"], 0, 1) ?? 0.5f;
             PursuitWindow = ReadSeconds(fields["pursuitWindow"]) ?? 0.35f;
             BreakerWindow = ReadSeconds(fields["breakerWindow"]) ?? 0.45f;
+            SheatheWindow = ReadSeconds(fields["sheatheWindow"]) ?? 0.6f;
+            SheatheChordMs = ReadNumber(fields["sheatheChordMs"], 0, 300) ?? 135;
             SheatheDuration = ReadSeconds(fields["sheatheDuration"], 0.01f) ?? 0.35f;
             SheathedWalkRatio = ReadNumber(fields["sheathedWalkRatio"], 0, 1) ?? 0.35f;
         }
@@ -46,6 +54,7 @@ namespace UnityARPG.Combat
             AttackKind.Light => light[index],
             AttackKind.Heavy => heavy,
             AttackKind.ChargedHeavy => chargedHeavy,
+            AttackKind.DrawSlash => drawSlash,
             _ => 0
         };
     }
@@ -101,6 +110,7 @@ namespace UnityARPG.Combat
 
         internal void OnContact(DefenseResult result) => Gain(strike.Claim(result));
         internal void OnParry() => Gain(config.Parry);
+        internal void OnIaiCounter() => Gain(config.IaiReward);
 
         private void Gain(double amount)
         {
@@ -110,21 +120,14 @@ namespace UnityARPG.Combat
             Overflow += amount - accepted;
         }
 
-        public bool TrySpendLevel()
-        {
-            if (Levels == 0) return false;
-            Current -= PointsPerLevel;
-            Spent += PointsPerLevel;
-            return true;
-        }
+        public bool TrySpendLevel() => TrySpendLevels(1);
 
-        internal bool TrySpendAll(out int levels, out double amount)
+        internal bool TrySpendLevels(int levels)
         {
-            levels = Levels;
-            amount = Current;
-            if (levels < 1) return false;
+            if (levels < 1 || levels > Levels) return false;
+            var amount = levels * PointsPerLevel;
+            Current -= amount;
             Spent += amount;
-            Current = 0;
             return true;
         }
 

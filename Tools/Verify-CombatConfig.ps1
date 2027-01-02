@@ -5,16 +5,16 @@ $ErrorActionPreference = 'Stop'
 chcp 65001 | Out-Null
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $root = Split-Path -Parent $PSScriptRoot
-$report = Join-Path $root 'Logs/Combat-C11g-BuildResult.json'
+$report = Join-Path $root 'Logs/Combat-C16c-BuildResult.json'
 $build = Get-Content -LiteralPath $report -Encoding UTF8 -Raw | ConvertFrom-Json
 $source = (Resolve-Path -LiteralPath $build.outputPath).Path
 $builds = (Resolve-Path -LiteralPath (Join-Path $root 'Builds/Windows')).Path
-if ($build.result -ne 'Succeeded' -or $build.milestone -ne 'Combat-C11g' -or
+if ($build.result -ne 'Succeeded' -or $build.milestone -ne 'Combat-C16c' -or
     $source -notlike "$builds\UnityARPG-*\UnityARPG.exe" -or $build.buildGuid -notmatch '^[a-fA-F0-9]{32}$') {
-    throw 'Expected a local Combat-C11g Windows build.'
+    throw 'Expected a local Combat-C16c Windows build.'
 }
 
-$id = 'Combat-C11g-' + $build.buildGuid + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
+$id = 'Combat-C16c-' + $build.buildGuid + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 $work = Join-Path $root "Logs/$id"
 New-Item -ItemType Directory -Path $work | Out-Null
 $copy = Join-Path $work 'Player'
@@ -140,7 +140,7 @@ if (-not $Graybox) {
 }
 Copy-Item -LiteralPath (Join-Path $relaunch 'PlayerRun.json') -Destination (Join-Path $evidence 'Relaunch.json')
 Copy-Item -LiteralPath (Join-Path $relaunch 'Rebound.png') -Destination $evidence
-foreach ($frame in 'Controls','BossWaiting','BossApproach','BossStrike','BossReturn','BossRecovery','BossParry','BossGuard','BossCounter','BossRetreat','BossCleave','BossDelayed','BossAwakening','BossSecond','Difficulty','Challenge','KnightFall','Victory','History') {
+foreach ($frame in 'Controls','BossWaiting','BossApproach','BossStrike','BossImpact','BossReturn','BossRecovery','BossParry','BossGuard','BossCounter','BossRetreat','BossCleave','BossDelayed','BossAwakening','BossSecond','Difficulty','Challenge','KnightFall','Victory','History') {
     Copy-Item -LiteralPath (Join-Path $relaunch "$frame.png") -Destination $evidence -ErrorAction Stop
 }
 $records = Join-Path $relaunch 'BattleRecords'
@@ -153,9 +153,9 @@ if ($rows.Count -ne 1 -or $rows[0].id -ne $battle.id -or $battle.mode -ne 'Valid
     $battle.outcome -ne 'Victory' -or $battle.difficulty -ne 'Hard' -or $battle.damageDealt -ne 3200 -or
     [double]$rows[0].damageDealt -ne $battle.damageDealt) { throw "Challenge result mismatch. See $records" }
 Copy-Item -LiteralPath $records -Destination $evidence -Recurse
-$bossSample = @($readback.checks -match '^C11g (Boss|Guard|Branch) ')
+$bossSample = @($readback.checks -match '^C16c (Boss|Guard|Branch) ')
 if ($bossSample.Count -ne 3 -or $readback.encounterResets -ne 1) { throw "Missing boss result. See $relaunch" }
-foreach ($frame in 'Drink','FocusPaused','Healed','Binding','Cut','Ready','Draw','Flash','Interrupt','Run','Dodge','Training','Modes') {
+foreach ($frame in 'Drink','FocusPaused','Healed','Binding','Cut','Light1','Light2','Light3','Light4','Ready','Draw','NormalIai','Charge1','Charge2','Charge3','Flash','Cross','Trace','TraceReturn','Interrupt','Run','Dodge','Training','Modes') {
     Copy-Item -LiteralPath (Join-Path $work "$frame.png") -Destination $evidence -ErrorAction Stop
 }
 $identity = [ordered]@{ buildGuid = $build.buildGuid; exitCode = $player.ExitCode; exeSha256 = $exeHash; graybox = [bool]$Graybox
@@ -164,13 +164,13 @@ if ($CompareTo) {
     $other = Get-Content -LiteralPath (Join-Path $CompareTo 'FileChecks.json') -Encoding UTF8 -Raw | ConvertFrom-Json
     $run = Get-Content -LiteralPath (Join-Path $CompareTo 'PlayerRun.json') -Encoding UTF8 -Raw | ConvertFrom-Json
     $bossRun = Get-Content -LiteralPath (Join-Path $CompareTo 'Relaunch.json') -Encoding UTF8 -Raw | ConvertFrom-Json
-    if (-not $bossRun.passed -or ($bossSample -join "`n") -cne (($bossRun.checks -match '^C11g (Boss|Guard|Branch) ') -join "`n")) {
+    if (-not $bossRun.passed -or ($bossSample -join "`n") -cne (($bossRun.checks -match '^C16c (Boss|Guard|Branch) ') -join "`n")) {
         throw "Boss comparison failed. See $relaunch"
     }
-    $samples = @($result.checks -like 'C11g *')
+    $samples = @($result.checks -like 'C16c *')
     if (-not $run.passed -or -not $other.restored -or $other.graybox -eq $identity.graybox -or
         $other.buildGuid -ne $build.buildGuid -or $other.runtimeSha256 -ne $dllHash -or $other.exeSha256 -ne $exeHash -or
-        $samples.Count -lt 7 -or ($samples -join "`n") -cne (($run.checks -like 'C11g *') -join "`n")) {
+        $samples.Count -lt 10 -or ($samples -join "`n") -cne (($run.checks -like 'C16c *') -join "`n")) {
         throw "Appearance comparison failed. See $work"
     }
     foreach ($name in $hashes.Keys) {

@@ -110,7 +110,7 @@ namespace UnityARPG.Tests
             yield return Frames(11);
             Assert.That(StrikeFrom(0), Is.True);
             Assert.That(Attack.Combo.NextIndex, Is.Zero);
-            Assert.That(Attack.Stamina.Current, Is.EqualTo(70));
+            Assert.That(Attack.Stamina.Current, Is.EqualTo(72));
             Assert.That(PlayerReceiver.HitCount, Is.Zero);
         }
 
@@ -131,7 +131,7 @@ namespace UnityARPG.Tests
             SetKeys(Key.K, Key.LeftShift);
             yield return Frames(2);
             Assert.That(Dodge.IsDodging && !Attack.Defense.IsGuarding, Is.True);
-            Assert.That(Attack.Stamina.Current, Is.EqualTo(80));
+            Assert.That(Attack.Stamina.Current, Is.EqualTo(84));
             SetKeys();
             yield return WaitForDodgeEnd();
             Assert.That(Attack.IsAttacking || Attack.Defense.IsGuarding, Is.False);
@@ -148,7 +148,7 @@ namespace UnityARPG.Tests
             SetKeys(Key.F, Key.W, Key.LeftCtrl);
             yield return Frames(60);
             Assert.That(Attack.Stamina.IsSprinting, Is.False);
-            Assert.That(Attack.Stamina.Current, Is.EqualTo(80 + (Time.timeAsDouble - start - 0.8) * 8).Within(0.01));
+            Assert.That(Attack.Stamina.Current, Is.EqualTo(80 + (Time.timeAsDouble - start - 0.65) * 8).Within(0.01));
             yield return TogglePause();
             Assert.That(Attack.Defense.IsGuarding, Is.False);
             yield return TogglePause();

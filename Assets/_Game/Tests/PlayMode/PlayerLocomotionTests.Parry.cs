@@ -163,7 +163,7 @@ namespace UnityARPG.Tests
             Assert.That(Attack.Defense.IsGuarding && !Attack.Defense.IsParrying, Is.True);
             Assert.That(StrikeFrom(0), Is.True);
             Assert.That(Attack.Defense.SuccessfulParries, Is.Zero);
-            Assert.That(Attack.Stamina.Current, Is.EqualTo(70));
+            Assert.That(Attack.Stamina.Current, Is.EqualTo(72));
         }
 
         [UnityTest]

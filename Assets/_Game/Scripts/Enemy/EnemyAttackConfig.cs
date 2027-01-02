@@ -10,6 +10,8 @@ namespace UnityARPG.Enemy
     {
         public float? DetectionRange { get; }
         public float? AttackInterval { get; }
+        internal float BladeExtension { get; }
+        internal float StopGap { get; }
         public int WindupResistance { get; }
         public float StunDuration { get; }
         public bool CanIaiCounter { get; }
@@ -37,7 +39,7 @@ namespace UnityARPG.Enemy
         public EnemyAttackConfig(JObject fields)
         {
             CheckFields(fields, "schemaVersion", "revision", "detectionRange", "attackInterval", "damage", "windup",
-                "active", "recovery", "hitCenter", "hitHalfExtents", "impactLevel", "activeResistance",
+                "active", "recovery", "bladeExtension", "stopGap", "stepDistance", "hitCenter", "hitHalfExtents", "impactLevel", "activeResistance",
                 "windupResistance", "stunDuration", "posture", "canIaiCounter", "bossApproach", "bossCombo", "bossDefense", "bossBranches", "execution", "bossPhase", "bossTactics");
             var counter = fields["canIaiCounter"];
             if (counter != null && counter.Type is not (JTokenType.Boolean or JTokenType.Null))
@@ -51,6 +53,8 @@ namespace UnityARPG.Enemy
             if (fields["bossTactics"] is { Type: not JTokenType.Null } tactics)
                 Tactics = new BossTacticsConfig(tactics, Phase, Posture);
             DetectionRange = ReadNumber(fields["detectionRange"], 0.1f, Mathf.Sqrt(float.MaxValue));
+            BladeExtension = ReadNumber(fields["bladeExtension"], 0, 0.6f) ?? 0;
+            StopGap = ReadNumber(fields["stopGap"], 0, 2.5f) ?? 1.4f;
             Approach = new BossApproachConfig(fields["bossApproach"]);
             Combo = new BossComboConfig(fields["bossCombo"]);
             Defense = new BossDefenseConfig(fields["bossDefense"]);

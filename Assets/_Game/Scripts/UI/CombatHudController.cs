@@ -23,12 +23,16 @@ namespace UnityARPG.UI
         [SerializeField] private GameObject targetPanel, chargePanel, continuationPanel;
         private LockableTarget challengeTarget;
         private DamageNumberView numbers;
+        private DamageVignette vignette;
         private Font font;
         private LockableTarget shownTarget;
         private ActorHealth targetHealth;
         private EnemyAttackController targetEnemy;
         private Text postureTitle, postureValue;
         private Text executionHint;
+        private LightSequenceView lightSequence;
+        private HudMeters meters;
+        private PlayerAttackPresentation appearance;
         private RectTransform postureFill, targetRect;
         private float targetBaseHeight;
         private int shownPosture = -1;
@@ -38,6 +42,9 @@ namespace UnityARPG.UI
         private float continuationDuration;
         private PlayerInputReader input;
         private int bindingRevision = -1;
+        private string defaultHint, sheatheHint, readyHint, emptyHint, chargeHint;
+        private Text chargeTitle;
+        private string heavyTitle;
         private RectTransform staminaFill;
         private Text staminaValue;
         private Text staminaTitle;
@@ -59,6 +66,7 @@ namespace UnityARPG.UI
             {
                 CreateStaminaBar();
                 CreateSpiritBar();
+                vignette = DamageVignette.Create(lockMarker.parent);
                 CreateHealingPanel();
             }
             CreatePostureBar();
@@ -75,12 +83,16 @@ namespace UnityARPG.UI
             visibility.interactable = visibility.blocksRaycasts = false;
             input = playerHealth != null ? playerHealth.GetComponent<PlayerInputReader>() : null;
             RefreshBindingHint();
+            meters = new HudMeters(playerFill, targetFill, postureFill, hint, lockMarker);
+            if (attacks) HudMeters.Resources(staminaFill, spiritFills, healingFill, chargeFill, continuationFill);
         }
 
         private void Start()
         {
             if (!attacks || !attacks.Exchange || !viewCamera) return;
             numbers = new DamageNumberView(attacks.transform, targetValue, lockMarker.parent);
+            appearance = attacks.GetComponentInChildren<PlayerAttackPresentation>();
+            lightSequence = new LightSequenceView(lockMarker.parent, targetValue);
             if (!EncounterSelection.IsChallenge || !attacks.Exchange.Opponent) return;
             challengeTarget = attacks.Exchange.Opponent.GetComponent<LockableTarget>();
             targetRect.anchorMin = targetRect.anchorMax = targetRect.pivot = new Vector2(0.5f, 0);
@@ -209,13 +221,38 @@ namespace UnityARPG.UI
             {
                 spiritTitle.text = attacks.Iai.Level switch
                 {
+                    0 => attacks.Iai.Succeeded ? "居合 · 识破" : "普通居合",
                     1 => attacks.Iai.Succeeded ? "一闪 · 识破" : "居合 · 一闪",
                     2 => attacks.Iai.Succeeded ? "断月 · 识破" : "居合 · 断月",
                     _ => attacks.Iai.Succeeded ? "无痕 · 识破" : "居合 · 无痕"
                 };
             }
+            else if (attacks.Iai.Charging)
+            {
+                spiritTitle.text = attacks.Iai.ChargeLevel switch
+                {
+                    1 => "一阶 · 一闪",
+                    2 => "二阶 · 断月",
+                    3 => "三阶 · 无痕",
+                    _ => "居合 · 蓄势"
+                };
+            }
             else
-                spiritTitle.text = attacks.Stance.Ready ? "战意 · 已收刀" : attacks.Stance.Active ? "战意 · 纳刀中" : "战意";
+            {
+                spiritTitle.text = attacks.Stance.Ready ? "战意 · 已收刀" : attacks.Stance.Active ? "战意 · 纳刀中"
+                    : attacks.Stance.Queued ? "收刀已排队"
+                    : attacks.AvailableTechnique == AttackKind.Sheathe ? "战意 · 可收刀"
+                    : attacks.Stance.Rejection switch
+                    {
+                        SheatheRejection.Stamina => "体力不足",
+                    _ => "战意"
+                    };
+            }
+            hint.text = attacks.Iai.Charging ? attacks.Iai.ChargeLevel == 0 ? "蓄势中，满一阶后松开可出刀" : chargeHint
+                : attacks.Stance.Ready ? spirit.Levels > 0 ? readyHint : emptyHint
+                : attacks.Stance.Active || attacks.Stance.Queued
+                ? "松开轻重击，等战意栏显示“已收刀”"
+                : attacks.AvailableTechnique == AttackKind.Sheathe ? sheatheHint : defaultHint;
             if (shownSpirit == spirit.Current) return;
             shownSpirit = spirit.Current;
             var levels = shownSpirit / spirit.PointsPerLevel;
@@ -228,6 +265,8 @@ namespace UnityARPG.UI
             var panel = (RectTransform)Instantiate(chargePanel, chargePanel.transform.parent).transform;
             panel.name = "HealingPanel";
             ((RectTransform)chargePanel.transform).anchoredPosition += Vector2.up * 112;
+            chargeTitle = chargePanel.transform.Find("Title").GetComponent<Text>();
+            heavyTitle = chargeTitle.text;
             healingTitle = panel.Find("Title").GetComponent<Text>();
             healingTitle.name = "HealingTitle";
             healingTitle.rectTransform.anchoredPosition += Vector2.right * 50;
@@ -278,16 +317,26 @@ namespace UnityARPG.UI
             bindingRevision = input != null ? input.BindingRevision : 0;
             executionHint.text = Binding("LightAttack") + "  处决";
             if (healingTitle != null) healingTitle.text = Binding("Heal") + "  药剂";
-            hint.text = $"{Binding("LightAttack")} 轻击    {Binding("HeavyAttack")} 蓄力    {Binding("Dodge")} 闪避    "
+            defaultHint = $"{Binding("LightAttack")} 轻击    {Binding("HeavyAttack")} 蓄力    {Binding("Dodge")} 闪避    "
                 + $"{Binding("Defense")} 防御    "
                 + $"{Binding("LockTarget")} 锁定    {Binding("Menu")} 菜单    {Binding("Heal")} 喝药";
+            sheatheHint = $"{Binding("LightAttack")} ＋ {Binding("HeavyAttack")} 收刀    也可按住轻击再按重击    {Binding("Dodge")} 闪避";
+            var heavy = Binding("HeavyAttack");
+            var draw = $"{Binding("LightAttack")} 拔刀斩    点{heavy} 居合识破";
+            readyHint = $"{draw}    按住{heavy} 蓄势    {Binding("Dodge")} 退出";
+            emptyHint = $"{draw}    满一格可蓄势    {Binding("Dodge")} 退出";
+            chargeHint = $"松开{heavy} 出刀    迎击瞬间可识破    每阶消耗一格";
+            hint.text = defaultHint;
         }
 
         private void LateUpdate()
         {
             if (input != null && input.BindingRevision != bindingRevision) RefreshBindingHint();
             if (playerHealth != null)
+            {
+                vignette?.Sample(lastPlayerHealth, playerHealth.Current);
                 RefreshHealth(playerHealth, playerValue, playerFill, ref lastPlayerHealth, ref lastPlayerMaximum);
+            }
             if (attacks != null && attacks.Stamina != null) RefreshStamina(attacks.Stamina);
             if (attacks != null && attacks.Spirit != null) RefreshSpirit(attacks.Spirit);
             if (attacks != null && attacks.Healing != null) RefreshHealing(attacks.Healing);
@@ -299,6 +348,8 @@ namespace UnityARPG.UI
             RefreshExecution();
             RefreshCharge();
             RefreshContinuation();
+            lightSequence?.Refresh(attacks, appearance && appearance.Feedback && appearance.Feedback.LightConnected);
+            meters.Refresh();
         }
 
         private static void RefreshHealth(ActorHealth health, Text value, RectTransform fill, ref float last, ref float lastMaximum)
@@ -318,6 +369,7 @@ namespace UnityARPG.UI
             if (target != shownTarget)
             {
                 shownTarget = target;
+                meters.ResetTarget();
                 targetHealth = target != null ? target.GetComponent<ActorHealth>() : null;
                 targetEnemy = target != null ? target.GetComponent<EnemyAttackController>() : null;
                 shownPosture = -1;
@@ -365,15 +417,17 @@ namespace UnityARPG.UI
 
         private void RefreshCharge()
         {
-            var charging = playerHealth.IsAlive && attacks != null && attacks.isActiveAndEnabled && attacks.IsCharging;
+            var iai = attacks != null && attacks.Iai != null && attacks.Iai.Charging;
+            var charging = playerHealth.IsAlive && attacks != null && attacks.isActiveAndEnabled && (iai || attacks.IsCharging);
             SetActive(chargePanel, charging);
             if (!charging) { lastChargePercent = -1; return; }
-            var progress = attacks.ChargeProgress;
+            chargeTitle.text = iai ? "居合蓄势" : heavyTitle;
+            var progress = iai ? attacks.Iai.ChargeProgress : attacks.ChargeProgress;
             SetFill(chargeFill, progress);
-            var percent = Mathf.FloorToInt(progress * 100);
+            var percent = iai ? 101 + attacks.Iai.ChargeLevel : Mathf.FloorToInt(progress * 100);
             if (percent == lastChargePercent) return;
             lastChargePercent = percent;
-            chargeValue.text = $"{percent}%";
+            chargeValue.text = iai ? $"{attacks.Iai.ChargeLevel} / {attacks.Spirit.Levels} 阶" : $"{percent}%";
         }
 
         private void RefreshContinuation()

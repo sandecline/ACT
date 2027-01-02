@@ -25,13 +25,14 @@ namespace UnityARPG.Tests
                 SetKeys(Key.D);
                 yield return WaitForCancelElapsed(Attack.Timing.Windup);
                 Assert.That(Quaternion.Angle(Quaternion.identity, player.rotation), Is.EqualTo(35).Within(0.05f));
-                var partial = 0.25f * (Attack.Elapsed - Attack.Timing.Windup) / Attack.Timing.Active;
+                var t = (Attack.Elapsed - Attack.Timing.Windup + 0.055f) / (0.055f + 0.6f * Attack.Timing.Active);
+                var partial = 0.5f * t * t * (3 - 2 * t);
                 Assert.That(HorizontalDistance(origin, player.position), Is.EqualTo(partial).Within(0.001f));
                 var committed = player.rotation;
                 SetKeys(Key.A);
                 yield return WaitForRecoveryTail();
                 Assert.That(Quaternion.Angle(committed, player.rotation), Is.LessThan(0.05f));
-                var expected = origin + committed * Vector3.forward * 0.25f;
+                var expected = origin + committed * Vector3.forward * 0.5f;
                 Assert.That(HorizontalDistance(expected, player.position), Is.LessThan(0.002f));
                 SetKeys();
                 Attack.CancelAttack();

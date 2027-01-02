@@ -31,7 +31,7 @@ namespace UnityARPG.Player
             pose = KatanaPose.Guard;
         }
 
-        internal KatanaPose Sample()
+        internal KatanaPose Sample(AttackPhase phase, float progress)
         {
             if (Time.deltaTime <= 0) return pose;
             var actor = attacks.transform;
@@ -94,9 +94,9 @@ namespace UnityARPG.Player
                 guard.torso = new Vector3(-8 * guard.drink, 13, 3);
             }
             else if (attacks.Stance.Active)
-                guard = Sheathe(guard, attacks.Stance.Progress);
+                guard = attacks.Iai.Preparing ? Coil(attacks.Iai.ChargeProgress) : Sheathe(guard, attacks.Stance.Progress);
             else if (attacks.IsAttacking)
-                guard = Strike(guard);
+                guard = Strike(guard, phase, progress);
             else if (attacks.Defense.IsGuarding || attacks.Defense.IsParrying || attacks.Defense.ShowSuccess)
                 guard = KatanaCombatPoses.Defend(attacks.Defense);
             if (free && moving > 0) Walk(ref guard);
@@ -145,31 +145,37 @@ namespace UnityARPG.Player
             return pose;
         }
 
-        private KatanaPose Strike(KatanaPose guard)
+        private KatanaPose Strike(KatanaPose guard, AttackPhase phase, float progress)
         {
             var kind = attacks.CurrentKind;
-            var phase = attacks.Phase;
-            var t = Ease(attacks.PhaseProgress);
+            var t = Ease(progress);
             var thrust = kind == AttackKind.Heavy || kind == AttackKind.ChargedHeavy;
-            var iai = kind == AttackKind.Iai;
-            var draw = iai || kind == AttackKind.DrawSlash;
-            if (draw) return Draw(guard, phase, t, iai);
-            if (KatanaCombatPoses.TrySpecial(guard, attacks, t, out var special)) return special;
+            if (kind == AttackKind.Iai) return IaiStrike(guard, attacks.Iai, phase, progress);
+            if (kind == AttackKind.DrawSlash) return Draw(guard, phase, t);
+            if (KatanaCombatPoses.TrySpecial(guard, attacks, phase, t, out var special)) return special;
 
-            var mirror = kind == AttackKind.Light && attacks.CurrentAttackIndex == 1;
-            var side = mirror ? -1 : 1;
-            var windup = Cut(new Vector3(side * 0.21f, 0.942f, 0.192f), new Vector3(-57, side * 61, -side * 24),
-                new Vector3(3, side * 29, side * 5), -0.02f);
-            var end = Cut(new Vector3(-side * 0.108f, 0.677f, 0.271f), new Vector3(12, -side * 68, side * 29),
-                new Vector3(13, -side * 32, -side * 6), 0.044f);
+            // 一段从右肩斜劈至左胯，二段从左侧低位展臂横扫，落脚时向外打开。
+            var sweep = kind == AttackKind.Light && attacks.CurrentAttackIndex == 1;
+            var windup = sweep
+                ? Cut(new(-0.17f, 0.88f, 0.23f), new(2, -109, 74), new(15, -57, -8), -0.076f)
+                : Cut(new(0.29f, 1.17f, 0.12f), new(-52, 105, -34), new(-6, 56, 11), -0.086f);
+            var end = sweep
+                ? Cut(new(0.34f, 0.95f, 0.15f), new(-6, 110, -73), new(10, 62, 10), 0.144f)
+                : Cut(new(-0.16f, 0.68f, 0.27f), new(17, -101, 28), new(29, -52, -12), 0.146f);
+            if (sweep)
+            {
+                windup.hip.y -= 0.05f;
+                end.rightStep.x += 0.11f;
+                end.leftStep.x -= 0.055f;
+            }
             if (thrust)
             {
-                windup = Cut(new Vector3(0.21f, 0.748f, 0.18f), new Vector3(-7, -10, 20), new Vector3(5, 27, 0), -0.04f);
-                end = Cut(new Vector3(0.066f, 0.866f, 0.417f), new Vector3(-2, -5, 10), new Vector3(19, -35, 0), 0.05f);
+                windup = Cut(new Vector3(0.268f, 0.748f, 0.082f), new Vector3(-7, -12, 24), new Vector3(11, 43, 4), -0.1f);
+                end = Cut(new Vector3(0.045f, 0.904f, 0.5f), new Vector3(-4, -3, 8), new Vector3(26, -39, -3), 0.16f);
                 if (kind == AttackKind.ChargedHeavy)
                 {
                     end.hip += new Vector3(0, -0.044f, 0.035f);
-                    end.torso.x += 9;
+                    end.torso.x += 6;
                     end.rightStep.z += 0.115f;
                     end.leftToe = 19;
                 }
@@ -177,44 +183,110 @@ namespace UnityARPG.Player
             if (attacks.IsCharging) return KatanaPose.Mix(guard, windup, Ease(attacks.ChargeProgress));
             if (phase == AttackPhase.Windup)
             {
-                var p = KatanaPose.Mix(guard, windup, thrust ? Mathf.Lerp(attacks.ReleasedChargeProgress, 1, t) : t);
-                p.rightStep.y += 0.045f * Mathf.Sin(t * Mathf.PI);
+                var prepare = thrust ? Mathf.Lerp(attacks.ReleasedChargeProgress, 1, t) : Ease(progress * 1.25f);
+                var p = KatanaPose.Mix(guard, windup, prepare);
+                p.rightStep.y += (thrust ? 0.045f : 0.076f) * Mathf.Sin(prepare * Mathf.PI);
                 return p;
             }
-            if (phase == AttackPhase.Recovery) return KatanaPose.Mix(end, guard, t);
-            var hit = KatanaPose.Mix(windup, end, t);
-            hit.hand.z += Mathf.Sin(t * Mathf.PI) * (thrust ? 0 : 0.155f);
-            hit.rightStep.z += 0.055f * Mathf.Sin(t * Mathf.PI);
-            return hit;
+            if (phase == AttackPhase.Recovery)
+                return KatanaPose.Mix(end, guard, thrust ? t : Ease(Mathf.InverseLerp(0.18f, 1, progress)));
+            if (!thrust)
+            {
+                var contact = sweep
+                    ? Cut(new(0.01f, 0.9f, 0.5f), new(-4, -2, 77), new(21, 6, 3), 0.115f)
+                    : Cut(new(0.045f, 0.97f, 0.49f), new(-5, 3, -34), new(19, -7, -2), 0.12f);
+                return progress < 0.5f ? KatanaPose.Mix(windup, contact, progress * 2)
+                    : KatanaPose.Mix(contact, end, (progress - 0.5f) * 2);
+            }
+            return KatanaPose.Mix(windup, end, t);
         }
 
-        private KatanaPose Draw(KatanaPose guard, AttackPhase phase, float t, bool iai)
+        // 蓄势只改变重心、腰和步幅，刀仍锁在鞘口，松开后从实际蓄势姿态出刀。
+        private static KatanaPose Coil(float amount)
         {
-            var start = KatanaPose.Ready;
-            start.hip.y -= iai ? 0.064f : 0.032f;
-            start.torso.x += iai ? 13 : 5;
-            if (phase == AttackPhase.Windup) return KatanaPose.Mix(KatanaPose.Ready, start, t);
-            var high = iai ? 0.88f : 0.784f;
-            var end = Cut(new Vector3(0.381f, high, 0.186f), new Vector3(iai ? -12 : -28, 78, -70),
-                new Vector3(11, 25, 4), 0.053f);
-            end.support = 1;
-            var doubleCut = iai && attacks.Iai.Level == 2;
-            var crossed = end;
-            if (doubleCut)
+            var p = KatanaPose.Ready;
+            p.hip += new Vector3(-0.03f, -0.105f, -0.076f) * amount;
+            p.torso += new Vector3(18, -21, -6) * amount;
+            p.leftStep += new Vector3(-0.08f, 0, -0.12f) * amount;
+            p.rightStep += new Vector3(0.06f, 0, 0.085f) * amount;
+            p.leftToe = 19 * amount;
+            return p;
+        }
+
+        private static KatanaPose IaiStrike(KatanaPose guard, IaiCounter iai, AttackPhase phase, float t)
+        {
+            var level = iai.Level;
+            var cross = level == 2;
+            var dash = level == 3;
+            var load = Coil(iai.ChargeProgress);
+            var pull = Cut(new Vector3(-0.042f, cross ? 0.64f : 0.82f, 0.39f),
+                new Vector3(cross ? 22 : 0, -80, -52), new Vector3(dash ? 34 : 17, -45, -5), 0.025f);
+            pull.support = 1;
+            if (phase == AttackPhase.Windup)
             {
-                crossed = Cut(new Vector3(0.01f, 0.87f, 0.33f), new Vector3(-20, -80, 35),
-                    new Vector3(12, -22, -4), 0.046f);
-                crossed.support = 1;
+                var ready = Mathf.InverseLerp(0.62f, 1, t);
+                var pose = KatanaPose.Mix(load, pull, Ease(ready));
+                pose.hand = pull.hand;
+                pose.angle = pull.angle;
+                return pose;
             }
+
+            var pass = Cut(new Vector3(0.026f, 0.88f, 0.49f), new Vector3(-3, 3, -40),
+                new Vector3(dash ? 35 : 16, 0, -3), dash ? 0.19f : 0.105f);
+            var end = Cut(new Vector3(0.34f, cross ? 1.14f : 0.88f, 0.19f),
+                new Vector3(cross ? -35 : dash ? -18 : 3, level == 0 ? 61 : 96, -68),
+                new Vector3(dash ? 29 : 12, level == 0 ? 33 : 54, 7), dash ? 0.19f : 0.1f);
+            pass.support = end.support = 1;
+            var finish = end;
+            if (cross)
+            {
+                finish = Cut(new Vector3(-0.086f, 1.08f, 0.36f), new Vector3(-29, -86, 56),
+                    new Vector3(12, -47, -6), 0.07f);
+                finish.support = 1;
+            }
+
             if (phase == AttackPhase.Recovery)
             {
-                if (iai && attacks.Iai.Level == 3 && t < 0.56f)
-                    return Sheathe(end, t / 0.56f);
-                if (iai && attacks.Iai.Level == 3) return Sheathe(guard, (1 - t) / 0.44f);
-                return KatanaPose.Mix(crossed, guard, t);
+                if (!dash) return KatanaPose.Mix(finish, guard, Ease(t));
+                // 无痕先定势，再沿鞘口收刀。归位只是动作收尾，不重新打开纳刀派生。
+                if (t < 0.16f) return end;
+                if (t < 0.62f) return Sheathe(end, (t - 0.16f) / 0.46f);
+                if (t < 0.72f) return KatanaPose.Ready;
+                return Sheathe(guard, (1 - t) / 0.28f);
             }
-            var release = Cut(new Vector3(0.018f, 0.743f, 0.375f), new Vector3(2, -93, -55),
-                new Vector3(19, -24, -3), 0.02f);
+
+            // 用身前的过刃姿态约束插值路径，避免大角度翻腕时刀尖从背后绕过。
+            if (!cross)
+            {
+                var arc = dash ? 1 - (1 - t) * (1 - t) : t;
+                return arc < 0.38f ? KatanaPose.Mix(pull, pass, arc / 0.38f)
+                    : KatanaPose.Mix(pass, end, (arc - 0.38f) / 0.62f);
+            }
+
+            if (t < 0.17f) return KatanaPose.Mix(pull, pass, t / 0.17f);
+            if (t < 0.39f) return KatanaPose.Mix(pass, end, (t - 0.17f) / 0.22f);
+            // 断月在右侧翻腕落刀，再从右下回撩至左上，第二道刀光横穿第一道。
+            var low = Cut(new Vector3(0.34f, 0.69f, 0.24f), new Vector3(22, 74, 40),
+                new Vector3(20, 44, 5), 0.11f);
+            low.support = 1;
+            if (t < 0.56f) return KatanaPose.Mix(end, low, (t - 0.39f) / 0.17f);
+            pass.angle = Quaternion.Euler(-4, -3, 40);
+            return t < 0.73f ? KatanaPose.Mix(low, pass, (t - 0.56f) / 0.17f)
+                : KatanaPose.Mix(pass, finish, (t - 0.73f) / 0.19f);
+        }
+
+        private static KatanaPose Draw(KatanaPose guard, AttackPhase phase, float t)
+        {
+            var start = KatanaPose.Ready;
+            start.hip.y -= 0.032f;
+            start.torso.x += 5;
+            if (phase == AttackPhase.Windup) return KatanaPose.Mix(KatanaPose.Ready, start, t);
+            var end = Cut(new Vector3(0.405f, 0.784f, 0.17f), new Vector3(-19, 93, -70),
+                new Vector3(16, 42, 6), 0.102f);
+            end.support = 1;
+            if (phase == AttackPhase.Recovery) return KatanaPose.Mix(end, guard, t);
+            var release = Cut(new Vector3(0.018f, 0.76f, 0.4f), new Vector3(2, -98, -55),
+                new Vector3(23, -35, -4), 0.043f);
             release.support = 1;
             if (t < 0.30f)
             {
@@ -224,8 +296,6 @@ namespace UnityARPG.Player
                 return unsheathe;
             }
             var arc = (t - 0.30f) / 0.70f;
-            if (doubleCut && arc > 0.5f) return KatanaPose.Mix(end, crossed, (arc - 0.5f) * 2);
-            if (doubleCut) arc *= 2;
             var sweep = KatanaPose.Mix(release, end, arc);
             sweep.hand.z += 0.112f * Mathf.Sin(arc * Mathf.PI);
             sweep.rightStep.z += 0.064f * Mathf.Sin(arc * Mathf.PI);
@@ -234,8 +304,11 @@ namespace UnityARPG.Player
 
         private static KatanaPose Cut(Vector3 grip, Vector3 angle, Vector3 rotation, float advance) => new()
         {
-            hand = grip, angle = Quaternion.Euler(angle), torso = rotation, hip = new Vector3(0, -0.047f, advance),
-            rightStep = new Vector3(0.02f, 0, advance), leftStep = new Vector3(-0.026f, 0, -0.02f)
+            hand = grip, angle = Quaternion.Euler(angle), torso = rotation,
+            hip = new Vector3(0, -0.055f - Mathf.Abs(advance) * 0.32f, advance * 0.76f),
+            rightStep = new Vector3(0.048f, 0, advance * 1.24f),
+            leftStep = new Vector3(-0.05f, 0, -0.045f - Mathf.Max(0, advance) * 0.5f),
+            leftToe = Mathf.Max(0, advance) * 110
         };
 
         private static float Ease(float t) => Mathf.SmoothStep(0, 1, t);

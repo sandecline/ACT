@@ -249,6 +249,9 @@ namespace UnityARPG.Tests
                 Assert.Ignore("截图需要实际图形设备，不能把无图形模式记为渲染通过。");
             yield return Frames(3);
             Capture("MainMenu.png");
+            var landscape = menu.transform.Find("Backdrop/MoonlitPass").GetComponent<Graphic>();
+            Assert.That(landscape.depth, Is.GreaterThanOrEqualTo(0), "主菜单远景未进入绘制队列");
+            Assert.That(landscape.canvasRenderer.GetMesh()?.vertexCount, Is.GreaterThan(0), "主菜单远景没有绘制几何体");
             yield return Frames(2);
             yield return Click("OpenHelp");
             Canvas.ForceUpdateCanvases();

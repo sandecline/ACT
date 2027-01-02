@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 using static UnityARPG.Combat.CombatConfigJson;
 
 namespace UnityARPG.Combat
@@ -14,12 +15,15 @@ namespace UnityARPG.Combat
         public float? FirstLightDamage => light1.Damage;
         public const int DefaultChordWindowMs = 70;
         public int ChordWindowMs { get; }
+        public float BladeExtension { get; }
+        public float StopGap { get; }
         internal string Description { get; }
 
         internal PlayerAttackConfig(AttackOverrides light1 = default, AttackOverrides light2 = default,
             AttackOverrides light3 = default, AttackOverrides light4 = default, AttackOverrides heavy = default,
             AttackOverrides chargedHeavy = default, AttackOverrides pursuit = default, AttackOverrides breaker = default,
-            AttackOverrides drawSlash = default, int chordWindowMs = DefaultChordWindowMs)
+            AttackOverrides drawSlash = default, int chordWindowMs = DefaultChordWindowMs,
+            float bladeExtension = 0, float stopGap = 0)
         {
             this.light1 = light1;
             this.light2 = light2;
@@ -31,7 +35,9 @@ namespace UnityARPG.Combat
             this.breaker = breaker;
             this.drawSlash = drawSlash;
             ChordWindowMs = chordWindowMs;
-            Description = $"chordWindowMs={chordWindowMs}, light1={light1}, light2={light2}, light3={light3}, "
+            BladeExtension = bladeExtension;
+            StopGap = stopGap;
+            Description = $"chordWindowMs={chordWindowMs}, bladeExtension={bladeExtension}, stopGap={stopGap}, light1={light1}, light2={light2}, light3={light3}, "
                 + $"light4={light4}, heavy={heavy}, chargedHeavy={chargedHeavy}, pursuit={pursuit}, breaker={breaker}, "
                 + $"drawSlash={drawSlash}";
         }
@@ -70,6 +76,20 @@ namespace UnityARPG.Combat
                 _ => 0
             };
 
+        // 保留近端边界，前伸和横向半宽独立调整，突刺不因刀变长而变成横扫。
+        internal void ResolveVolume(AttackKind kind, int index, AttackDefinition asset,
+            out Vector3 center, out Vector3 half)
+        {
+            var values = Select(kind, index);
+            center = asset.HitCenter;
+            half = asset.HitHalfExtents;
+            var near = center.z - half.z;
+            var far = values.Reach ?? (center.z + half.z + BladeExtension);
+            half.z = Mathf.Max(0.01f, (far - near) * 0.5f);
+            center.z = near + half.z;
+            half.x = values.HalfWidth ?? half.x;
+        }
+
         internal AttackImpact ResolveImpact(AttackKind kind, int index) =>
             Select(kind, index).Impact ?? AttackImpact.Defaults(kind switch
             {
@@ -90,12 +110,15 @@ namespace UnityARPG.Combat
         public float? Damage { get; }
         public float? TurnLimit { get; }
         public float? StepDistance { get; }
+        public float? Reach { get; }
+        public float? HalfWidth { get; }
         public AttackImpact? Impact { get; }
         private readonly float? windup, active, recovery, cancelStart;
         private readonly bool? cancelEnabled;
 
         private AttackOverrides(float? damage, float? windup, float? active, float? recovery,
-            bool? cancelEnabled, float? cancelStart, float? turnLimit, float? stepDistance, AttackImpact impact)
+            bool? cancelEnabled, float? cancelStart, float? turnLimit, float? stepDistance, AttackImpact impact,
+            float? reach, float? halfWidth)
         {
             Damage = damage;
             this.windup = windup;
@@ -105,6 +128,8 @@ namespace UnityARPG.Combat
             this.cancelStart = cancelStart;
             TurnLimit = turnLimit;
             StepDistance = stepDistance;
+            Reach = reach;
+            HalfWidth = halfWidth;
             Impact = impact;
         }
 
@@ -125,7 +150,8 @@ namespace UnityARPG.Combat
             return new AttackOverrides(ReadNumber(fields["damage"], 0), windup, active, recovery,
                 (bool?)enabled, ReadNumber(fields["dodgeCancelRecoveryStart"], 0, 1),
                 ReadNumber(fields["windupTurnDegrees"], 0, 180), ReadNumber(fields["stepDistance"], 0, 3),
-                AttackImpact.Read(fields, key));
+                AttackImpact.Read(fields, key), ReadNumber(fields["reach"], 0.6f, 5),
+                ReadNumber(fields["halfWidth"], 0.05f, 3));
         }
 
         public AttackTiming ResolveTiming(AttackDefinition asset) => new(windup ?? asset.Windup,
@@ -138,6 +164,8 @@ namespace UnityARPG.Combat
             if (Damage.HasValue) fields.Add(FormattableString.Invariant($"damage={Damage:R}"));
             if (TurnLimit.HasValue) fields.Add(FormattableString.Invariant($"windupTurnDegrees={TurnLimit:R}"));
             if (StepDistance.HasValue) fields.Add(FormattableString.Invariant($"stepDistance={StepDistance:R}"));
+            if (Reach.HasValue) fields.Add(FormattableString.Invariant($"reach={Reach:R}"));
+            if (HalfWidth.HasValue) fields.Add(FormattableString.Invariant($"halfWidth={HalfWidth:R}"));
             if (windup.HasValue) fields.Add(FormattableString.Invariant($"windup={windup:R}"));
             if (active.HasValue) fields.Add(FormattableString.Invariant($"active={active:R}"));
             if (recovery.HasValue) fields.Add(FormattableString.Invariant($"recovery={recovery:R}"));
@@ -161,7 +189,7 @@ namespace UnityARPG.Combat
 
         internal static PlayerAttackConfig Parse(JObject root)
         {
-            CheckFields(root, "schemaVersion", "revision", "chordWindowMs", "light1", "light2", "light3", "light4",
+            CheckFields(root, "schemaVersion", "revision", "chordWindowMs", "bladeExtension", "stopGap", "light1", "light2", "light3", "light4",
                 "heavy", "chargedHeavy", "pursuit", "breaker", "drawSlash");
             var window = PlayerAttackConfig.DefaultChordWindowMs;
             var token = root["chordWindowMs"];
@@ -172,7 +200,8 @@ namespace UnityARPG.Combat
             return new PlayerAttackConfig(ReadAttack(root, "light1"), ReadAttack(root, "light2"),
                 ReadAttack(root, "light3"), ReadAttack(root, "light4"), ReadAttack(root, "heavy"),
                 ReadAttack(root, "chargedHeavy"), ReadAttack(root, "pursuit"), ReadAttack(root, "breaker"),
-                ReadAttack(root, "drawSlash"), window);
+                ReadAttack(root, "drawSlash"), window,
+                ReadNumber(root["bladeExtension"], 0, 0.6f) ?? 0, ReadNumber(root["stopGap"], 0, 1.6f) ?? 0);
         }
 
         private static AttackOverrides ReadAttack(JObject root, string key)
@@ -184,7 +213,7 @@ namespace UnityARPG.Combat
                 throw new JsonException($"{key} 应为对象。");
             CheckFields(fields, "damage", "windup", "active", "recovery",
                 "dodgeCancelEnabled", "dodgeCancelRecoveryStart", "windupTurnDegrees",
-                "impactLevel", "activeResistance", "postureDamage", "stepDistance");
+                "impactLevel", "activeResistance", "postureDamage", "stepDistance", "reach", "halfWidth");
             return AttackOverrides.Read(fields, key);
         }
     }

@@ -25,6 +25,7 @@ namespace UnityARPG.Cameras
         private float pitch;
         private bool wasLocked;
         private PlayerAttackController attacks;
+        private PlayerAttackPresentation appearance;
         private readonly DuelFraming framing = new();
 
         private void Awake()
@@ -37,6 +38,7 @@ namespace UnityARPG.Cameras
                 return;
             }
             attacks = input.GetComponent<PlayerAttackController>();
+            if (attacks) appearance = attacks.GetComponentInChildren<PlayerAttackPresentation>();
             yaw = transform.eulerAngles.y;
             pitch = Mathf.Clamp(Mathf.DeltaAngle(0, transform.eulerAngles.x), minimumPitch, maximumPitch);
         }
@@ -87,6 +89,8 @@ namespace UnityARPG.Cameras
             framing.Apply(transform, origin, basis, yaw, pitch, attacks, targetLock, input.IsDeathMenuOpen);
             try
             {
+                if (appearance && appearance.Feedback && !input.IsDeathMenuOpen)
+                    transform.position += transform.rotation * appearance.Feedback.CameraOffset;
                 brain.ManualUpdate();
             }
             finally

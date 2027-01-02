@@ -92,12 +92,13 @@ namespace UnityARPG.Tests
             using var file = new AttackConfigFile();
             file.UseForReloads();
             yield return PrepareIai(file, 100, @"{""bossApproach"":{""enabled"":true},""bossCombo"":{""enabled"":true}}");
+            yield return ChargeIai(1);
             var enemy = EnemyAttack;
             enemy.enabled = true;
             yield return WaitForEnemyPhase(AttackPhase.Windup);
             Assert.That(enemy.CurrentStrike, Is.EqualTo(BossStrike.Sweep));
             for (var i = 0; i < 100 && enemy.Elapsed < enemy.Timing.Windup - 0.09f; i++) yield return null;
-            yield return TapIai();
+            yield return ReleaseIai();
             yield return WaitForCancelElapsed(Attack.Timing.Windup + 0.06f);
             Assert.That(Attack.Iai.Succeeded, Is.True);
             Assert.That(Attack.Spirit.Spent, Is.EqualTo(100));

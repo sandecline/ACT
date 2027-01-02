@@ -101,7 +101,8 @@ namespace UnityARPG.Tests
             yield return Frames(90);
             Assert.That(Attack.Stance.Active, Is.True);
             yield return ResumeAfterFocus();
-            yield return TapIai();
+            yield return ChargeIai(1);
+            yield return ReleaseIai();
             var elapsed = Attack.Elapsed;
             reader.SendMessage("OnApplicationFocus", false);
             yield return Frames(60);

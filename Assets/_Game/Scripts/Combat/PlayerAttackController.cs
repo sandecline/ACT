@@ -48,6 +48,13 @@ namespace UnityARPG.Combat
         private readonly AttackChordResolver chords = new();
         private TechniqueWindow techniques;
         public AttackKind AvailableTechnique => techniques?.Available ?? AttackKind.None;
+        internal bool SheatheInput => chordHandler == techniques && techniques?.Available == AttackKind.Sheathe;
+        internal float SheatheChordMs => Snapshot.Spirit.SheatheChordMs;
+        public float CurrentChordWindowMs => SheatheInput ? SheatheChordMs : ChordWindowMs;
+        private double lightStartedAt;
+        private int lightBindingRevision;
+        internal bool OriginalLightHeld => input.LightAttackHeld && lightBindingRevision == input.BindingRevision
+            && input.LightPressedAt == lightStartedAt;
         private IAttackChordHandler chordHandler;
         private static CombatConfigLoader configLoader;
         internal CombatConfigSnapshot Snapshot { get; private set; }
@@ -58,7 +65,7 @@ namespace UnityARPG.Combat
         public KatanaStance Stance { get; private set; }
         public IaiCounter Iai { get; private set; }
         private bool GroundControl => body != null && body.enabled && body.isGrounded && motor != null && motor.enabled;
-        private bool CanOfferSheathe => CurrentKind == AttackKind.Light && drawSlash != null && Spirit.Levels > 0;
+        private bool CanOfferSheathe => CurrentKind == AttackKind.Light && drawSlash != null;
         public PlayerDefense Defense { get; private set; }
         public MeleeExchange Exchange { get; private set; }
         internal MeleeHitCollector Strikes => hits;
@@ -106,9 +113,24 @@ namespace UnityARPG.Combat
         public float ReleasedChargeProgress { get; private set; }
         public float Elapsed => elapsed;
         internal float WindupStep { get; private set; }
-        private float activeFraction;
-        internal float ForwardStep => activeFraction <= 0 ? 0 : activeFraction *
+        private float stepFraction;
+        internal float ForwardStep => stepFraction <= 0 ? 0 : stepFraction *
             (Iai.Active ? Iai.StepDistance : Snapshot.Attacks.ResolveStep(CurrentKind, CurrentAttackIndex));
+
+        // 前摇末尾蹬地，生效段内收步。按曲线差分积分，大帧跨段不会重复补位。
+        private float StepProgress(float time)
+        {
+            if (Iai.Active)
+            {
+                var run = Mathf.Clamp01((time - Timing.Windup) / Timing.Active);
+                return Iai.Level == 3 ? 1 - (1 - run) * (1 - run) : run;
+            }
+            var thrust = CurrentKind is AttackKind.Heavy or AttackKind.ChargedHeavy;
+            var lead = Mathf.Min(Timing.Windup * 0.32f, thrust ? 0.105f : 0.055f);
+            var finish = CurrentKind == AttackKind.Pursuit ? Timing.ActiveEnd : Timing.Windup + Timing.Active * 0.6f;
+            var t = Mathf.InverseLerp(Timing.Windup - lead, finish, time);
+            return Mathf.SmoothStep(0, 1, t);
+        }
         public AttackTiming Timing { get; private set; }
         public bool CanCancelIntoDodge => IsAttacking && Phase == AttackPhase.Recovery
             && dodgeCancelFrame == Time.frameCount && Timing.IsDodgeCancelWindow(elapsed);
@@ -210,7 +232,7 @@ namespace UnityARPG.Combat
 
         private void Update()
         {
-            activeFraction = 0;
+            stepFraction = 0;
             WindupStep = 0;
             dodgeCancelFrame = -1;
             if (IsExecuting || IsGrabbed) return;
@@ -231,9 +253,9 @@ namespace UnityARPG.Combat
                 UpdateStance();
                 return;
             }
-            if (CanOfferSheathe && !Stance.Queued && Phase == AttackPhase.Recovery
-                && elapsed >= Timing.Duration - inputBufferDuration)
-                techniques.AfterLight(Timing.Duration - elapsed + ComboContinuationWindow);
+            // 先收意图，等这一刀实际结算后再核对战意，不缩短攻击或延长普通连段。
+            if (CanOfferSheathe && !Stance.Queued)
+                techniques.AfterLight(Timing.Duration - elapsed + Snapshot.Spirit.SheatheWindow);
             var request = PlayerActionRules.ResolveAttackOrStartDodge(input, this, dodge, chords);
             if (dodge != null && dodge.IsDodging)
                 return;
@@ -247,7 +269,7 @@ namespace UnityARPG.Combat
             {
                 // 组合键可以提前输入，但轻击必须完整收招，期间受击、闪避或防御会丢弃排队请求。
                 if (IsAttacking) Stance.Queued = true;
-                else if (GroundControl) Stance.TryEnter(Spirit, Time.timeAsDouble);
+                else if (GroundControl) Stance.TryEnter(Time.timeAsDouble);
             }
             if (!IsAttacking)
             {
@@ -285,10 +307,7 @@ namespace UnityARPG.Combat
             elapsed += Time.deltaTime;
             // 大帧跨入生效段时只允许用前摇剩下的时间修正，随后按最终朝向判定。
             WindupStep = Mathf.Max(0, Mathf.Min(elapsed, Timing.Windup) - previous);
-            // 只积分本帧和生效段重叠的部分，跨越整个窗口也只能迈出一步。
-            var activeStep = Mathf.Min(elapsed, Timing.ActiveEnd) - Mathf.Max(previous, Timing.Windup);
-            if (activeStep > 0)
-                activeFraction = Mathf.Clamp01(activeStep / Timing.Active);
+            stepFraction = StepProgress(elapsed) - StepProgress(previous);
             BufferAttack(request.Kind, request.Delay);
             BufferAttack(request.FollowUp, 0);
             // 跨越结束时刻的大帧按完成点检查有效性，不能先按帧末时间过期。
@@ -302,15 +321,33 @@ namespace UnityARPG.Combat
 
         private void UpdateStance()
         {
-            if (!GroundControl)
+            var now = Time.timeAsDouble;
+            if (GroundControl) Stance.Advance(now, Time.deltaTime);
+            else Stance.Exit();
+            if (!Stance.Ready)
             {
-                Stance.Exit();
+                if (Iai.Preparing) Iai.Reset();
                 return;
             }
-            Stance.Advance(Time.timeAsDouble, Time.deltaTime);
-            if (!Stance.Ready || PlayerActionRules.TryStartDodge(dodge)) return;
-            if (input.HeavyAttackPressed) BeginAttack(AttackKind.Iai);
-            else if (input.LightAttackPressed) BeginAttack(AttackKind.DrawSlash);
+
+            if (PlayerActionRules.TryStartDodge(dodge)) return;
+            if (!Iai.Preparing)
+            {
+                if (input.HeavyAttackPressed && iaiSlash != null) Iai.Prepare(now);
+                else if (input.LightAttackPressed) BeginAttack(AttackKind.DrawSlash);
+            }
+            if (Iai.Preparing && Iai.ShouldRelease(now, input.HeavyAttackHeld && !input.HeavyAttackReleased, Spirit.Levels))
+                BeginAttack(AttackKind.Iai, iaiLevel: Iai.ChargeLevel);
+        }
+
+        // 仍按着重击时若先接到来击，立即确定普通居合。等实际出招才登记一次攻击与费用。
+        internal bool TryIaiCounter(double time, Vector3 origin)
+        {
+            if (!Iai.InWindow(time)) return false;
+            if (Iai.Preparing && !BeginAttack(AttackKind.Iai)) return false;
+            if (!Iai.TryCounter(time, origin, transform.position)) return false;
+            if (Iai.Level == 0) Spirit.OnIaiCounter();
+            return true;
         }
 
         private void ResetIai()
@@ -330,10 +367,12 @@ namespace UnityARPG.Combat
         internal MeleeHitCollector CollectMelee()
         {
             if (input.IsMenuPaused || !IsAttacking || IsCharging || !hits.HasActiveStep) return null;
+            if (Iai.Active && Iai.Level == 0 && !Iai.Succeeded) return null;
             var definition = Definition;
             var damage = Iai.Active ? Iai.Damage : Snapshot.Attacks.ResolveDamage(CurrentKind, CurrentAttackIndex, definition);
             if (Iai.Active) hits.SetImpact(Iai.Impact);
-            hits.Collect(transform, definition.HitCenter, definition.HitHalfExtents, hitMask, obstructionMask, damage);
+            Snapshot.Attacks.ResolveVolume(CurrentKind, CurrentAttackIndex, definition, out var center, out var half);
+            hits.Collect(transform, center, half, hitMask, obstructionMask, damage);
             return hits.HasContacts ? hits : null;
         }
 
@@ -357,8 +396,8 @@ namespace UnityARPG.Combat
                 var queued = Stance.Queued;
                 EndAttack();
                 Combo.OpenContinuation(ComboContinuationWindow, Time.timeAsDouble);
-                if (queued && GroundControl) Stance.TryEnter(Spirit, Time.timeAsDouble);
-                else if (offer) techniques.AfterLight(ComboContinuationWindow);
+                if (queued && GroundControl) Stance.TryEnter(Time.timeAsDouble);
+                else if (offer) techniques.AfterLight(Snapshot.Spirit.SheatheWindow);
             }
         }
 
@@ -423,12 +462,13 @@ namespace UnityARPG.Combat
                 CancelAttack();
         }
 
-        private bool BeginAttack(AttackKind kind, float releasedChargeProgress = 0, bool charging = false)
+        private bool BeginAttack(AttackKind kind, float releasedChargeProgress = 0, bool charging = false,
+            int iaiLevel = 0)
         {
             // 费用确认早于连段推进，透支后的被拒请求不会清空已有进度。
             if (kind == AttackKind.Iai)
             {
-                if (!Stance.Ready || iaiSlash == null || !Iai.Begin(Spirit, Time.timeAsDouble)) return false;
+                if (!Stance.Ready || iaiSlash == null || !Iai.Begin(Spirit, Time.timeAsDouble, iaiLevel)) return false;
                 Stance.Exit();
             }
             else if (kind == AttackKind.DrawSlash)
@@ -455,11 +495,15 @@ namespace UnityARPG.Combat
                 CurrentAttackIndex = -1;
             }
             else
+            {
                 CurrentAttackIndex = Combo.BeginNext(LightAttackCount);
+                lightStartedAt = input.LightPressedAt;
+                lightBindingRevision = input.BindingRevision;
+            }
             Timing = Iai.Active ? Iai.Timing : Snapshot.Attacks.ResolveTiming(CurrentKind, CurrentAttackIndex, Definition);
             WindupStep = 0;
             motor?.BeginWindup(Iai.Active ? 0 : Snapshot.Attacks.ResolveTurnLimit(CurrentKind, CurrentAttackIndex));
-            elapsed = 0;
+            elapsed = Iai.Active ? Iai.StartOffset : 0;
             chargeElapsed = 0;
             ReleasedChargeProgress = releasedChargeProgress;
             dodgeCancelFrame = -1;
@@ -489,6 +533,7 @@ namespace UnityARPG.Combat
             if (Stance != null && Stance.Active)
             {
                 Stance.Exit();
+                if (Iai.Preparing) Iai.Reset();
                 return;
             }
             if (isActiveAndEnabled && !IsAttacking)
@@ -533,6 +578,7 @@ namespace UnityARPG.Combat
             chords.Clear();
             ClearBufferedAttack();
             if (IsCharging) CancelAttack();
+            if (Iai.Preparing) Iai.Reset();
         }
 
         private void EndAttack()
@@ -540,7 +586,7 @@ namespace UnityARPG.Combat
             if (CurrentKind == AttackKind.Iai) Iai.Finish();
             if (Stance != null) Stance.Queued = false;
             techniques?.Clear();
-            activeFraction = 0;
+            stepFraction = 0;
             Phase = AttackPhase.Idle;
             CurrentKind = AttackKind.None;
             CurrentAttackIndex = -1;
@@ -595,7 +641,10 @@ namespace UnityARPG.Combat
             var matrix = Gizmos.matrix;
             Gizmos.matrix = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one);
             Gizmos.color = Phase == AttackPhase.Active ? Color.green : Color.gray;
-            Gizmos.DrawWireCube(definition.HitCenter, definition.HitHalfExtents * 2);
+            var center = definition.HitCenter;
+            var half = definition.HitHalfExtents;
+            if (Snapshot != null) Snapshot.Attacks.ResolveVolume(CurrentKind, CurrentAttackIndex, definition, out center, out half);
+            Gizmos.DrawWireCube(center, half * 2);
             Gizmos.matrix = matrix;
         }
     }

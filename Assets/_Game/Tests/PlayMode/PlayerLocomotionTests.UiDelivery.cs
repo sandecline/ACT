@@ -144,7 +144,7 @@ namespace UnityARPG.Tests
                     Assert.That(EventSystem.current, Is.Not.Null);
                     EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
                     var hit = hits.FirstOrDefault().gameObject;
-                    Assert.That(hit != null ? hit.GetComponentInParent<Selectable>() : null, Is.EqualTo(control), path + "/" + control.name + " 被遮挡或无法命中");
+                    Assert.That(hit != null ? hit.GetComponentInParent<Selectable>() : null, Is.EqualTo(control), path + "/" + control.name + " 被遮挡或无法命中，首个射线目标为 " + (hit ? hit.name : "无") + "，位置 " + point);
                 }
             }
             Assert.That(textCount, Is.GreaterThan(0));

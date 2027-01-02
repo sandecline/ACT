@@ -126,7 +126,7 @@ namespace UnityARPG.Tests
                 yield return Frames(2);
                 samples.Add(Time.frameCount - start);
                 Assert.That(EnemyAttack.GetComponent<DamageReceiver>().HitCount, Is.EqualTo(2));
-                Assert.That(Attack.Spirit.Current, Is.EqualTo(100));
+                Assert.That(Attack.Spirit.Current, Is.EqualTo(115));
                 if (rig) Assert.That(Fighter.Rig.Blade.parent, Is.SameAs(Fighter.Rig.Grip));
                 yield return ClickLight();
                 Assert.That(StrikeFrom(0), Is.True);
@@ -175,12 +175,13 @@ namespace UnityARPG.Tests
                 yield return PrepareIai(file, 100);
                 SelectAppearance(rig);
                 yield return Frames(2);
+                yield return ChargeIai(1);
                 var start = Time.frameCount;
                 EnemyAttack.enabled = true;
                 yield return WaitForEnemyPhase(AttackPhase.Windup);
                 for (var i = 0; i < 180 && EnemyAttack.Elapsed < EnemyAttack.Timing.Windup - 0.095f; i++)
                     yield return null;
-                yield return TapIai();
+                yield return ReleaseIai();
                 yield return WaitForCancelElapsed(Attack.Timing.Windup + Attack.Timing.Active * 0.7f);
                 Assert.That(Attack.Iai.Succeeded && Attack.Iai.Protected, Is.True);
                 Assert.That(EnemyAttack.GetComponent<DamageReceiver>().TotalDamage, Is.EqualTo(40));

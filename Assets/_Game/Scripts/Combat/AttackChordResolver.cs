@@ -51,7 +51,15 @@ namespace UnityARPG.Combat
             if (!IsPending && !open)
                 return new AttackRequest(heavy ? AttackKind.Heavy : AttackKind.Light);
 
-            var window = attacks.ChordWindowMs / 1000.0;
+            var sheathe = open && attacks.SheatheInput;
+            // 允许按住起手轻击再补重击。重新点下的两键仍按事件时间判断，不能把旧重击当作组合。
+            if (sheathe && heavy && !light && attacks.OriginalLightHeld)
+            {
+                Commit(input, attacks, handler);
+                return default;
+            }
+            var tolerance = attacks.CurrentChordWindowMs;
+            var window = tolerance / 1000.0;
             if (!IsPending)
             {
                 first = light && (!heavy || input.LightPressedAt <= input.HeavyPressedAt)
@@ -69,12 +77,10 @@ namespace UnityARPG.Combat
             // 先检查事件时刻再检查当前时刻，低帧率下一批事件可能跨过整个容差。
             // 输入系统会转换设备时钟基准，按微秒比较以消除边界处的浮点误差。
             var gap = Math.Round((otherTime - pressedAt) * 1000000);
-            if (open && otherPressed && gap >= 0 && gap <= attacks.ChordWindowMs * 1000.0
+            if (open && otherPressed && gap >= 0 && gap <= tolerance * 1000.0
                 && (held || releasedAt >= otherTime))
             {
-                Clear();
-                input.ConsumeAttackChord();
-                attacks.CommitChord(handler);
+                Commit(input, attacks, handler);
                 return default;
             }
 
@@ -82,7 +88,7 @@ namespace UnityARPG.Combat
             var waited = Time.timeAsDouble - startedAt;
             var completing = attacks.IsAttacking && attacks.Elapsed + Time.deltaTime >= attacks.Timing.Duration;
             // 轻击收招后仍有纳刀窗口，两次按下允许分布在收招前后相邻帧。
-            if (open && (!completing || attacks.AvailableTechnique == AttackKind.Sheathe)
+            if (open && (!completing || sheathe)
                 && held && !otherPressed && waited < window)
                 return default;
 
@@ -90,6 +96,13 @@ namespace UnityARPG.Combat
             var single = new AttackRequest(first, (float)waited, followUp);
             Clear();
             return single;
+        }
+
+        private void Commit(PlayerInputReader input, PlayerAttackController attacks, IAttackChordHandler handler)
+        {
+            Clear();
+            input.ConsumeAttackChord();
+            attacks.CommitChord(handler);
         }
     }
 }

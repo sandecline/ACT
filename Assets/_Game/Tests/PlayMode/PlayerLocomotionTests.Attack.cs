@@ -13,6 +13,82 @@ namespace UnityARPG.Tests
         private PlayerAttackController Attack => player.GetComponent<PlayerAttackController>();
 
         [UnityTest]
+        public IEnumerator LightAttackUsesContactFeedbackOnceAndMissHasNone()
+        {
+            var spark = player.Find("CombatFeedback/Spark0").GetComponent<LineRenderer>();
+            var stroke = player.Find("CombatFeedback/CutStroke").GetComponent<LineRenderer>();
+            Teleport(new Vector3(-4, 0, -4));
+            yield return ClickLight();
+            for (var i = 0; i < 60 && Attack.IsAttacking; i++)
+            {
+                Assert.That(spark.enabled || stroke.enabled, Is.False);
+                yield return null;
+            }
+            Teleport(new Vector3(0, 0, 3.6f));
+            yield return Frames(4);
+            yield return ClickLight();
+            for (var i = 0; i < 35 && !spark.enabled; i++) yield return null;
+            Assert.That(spark.enabled && stroke.enabled, Is.True);
+            Assert.That(EnemyAttack.GetComponent<DamageReceiver>().HitCount, Is.EqualTo(1));
+            UiEvidenceCapture.Save("Readability/LightHit.png");
+            yield return WaitForAttackEnd();
+            Assert.That(spark.enabled || stroke.enabled, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator LightAttackFourStagesShowCurrentSwingAndActualContact()
+        {
+            Teleport(new Vector3(0, 0, 3.6f));
+            yield return Frames(3);
+            var label = HudPart<UnityEngine.UI.Text>("CurrentLight");
+            var trail = player.Find("CombatFeedback/LightBladeTrail").GetComponent<MeshRenderer>();
+            var target = EnemyAttack.GetComponent<DamageReceiver>();
+            var capture = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-captureLight") >= 0;
+            using var view = capture ? new UiEvidenceCapture.View(960, 540) : null;
+            var actor = Fighter;
+            var recording = capture ? actor.StartCoroutine(CaptureLightFrames(view)) : null;
+            try
+            {
+                for (var index = 0; index < 4; index++)
+                {
+                    yield return ClickLight();
+                    yield return Frames(2);
+                    Assert.That(label.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(label.text, Does.StartWith($"{index + 1} / 4"));
+                    Assert.That(label.color, Is.EqualTo(Color.white));
+                    yield return WaitForCancelElapsed(Attack.Timing.Windup * 0.65f);
+                    UiEvidenceCapture.Save($"Light/Load{index + 1}.png");
+                    for (var i = 0; i < 50 && target.HitCount <= index; i++) yield return null;
+                    yield return Frames(2);
+                    Assert.That(target.HitCount, Is.EqualTo(index + 1));
+                    Assert.That(label.color, Is.Not.EqualTo(Color.white));
+                    if (Fighter.RigVisible) Assert.That(trail.enabled, Is.True);
+                    UiEvidenceCapture.Save($"Light/Hit{index + 1}.png");
+                    yield return WaitForCancelElapsed(Attack.Timing.ActiveEnd + 0.045f);
+                    UiEvidenceCapture.Save($"Light/Follow{index + 1}.png");
+                    yield return WaitForAttackEnd();
+                }
+                yield return Frames(2);
+            }
+            finally
+            {
+                if (actor && recording != null) actor.StopCoroutine(recording);
+            }
+            Assert.That(label.gameObject.activeInHierarchy || trail.enabled, Is.False);
+            Assert.That(target.TotalDamage, Is.EqualTo(66));
+        }
+
+        private static IEnumerator CaptureLightFrames(UiEvidenceCapture.View view)
+        {
+            // 和居合对照沿用固定 60 Hz，只在显式要求时保存连续画面。
+            for (var frame = 0; frame < 300; frame++)
+            {
+                view.Save($"Light/Frames/{frame:D3}.png");
+                yield return null;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator LightAttackHasPhasesAnimationAndOneHitPerReceiver()
         {
             Teleport(new Vector3(0, 0, 3.6f));

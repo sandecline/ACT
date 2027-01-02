@@ -10,6 +10,37 @@ namespace UnityARPG.Tests
     public partial class PlayerLocomotionTests
     {
         [UnityTest]
+        public IEnumerator BossRigWindupAndImpactStayVisibleWithAndWithoutLock()
+        {
+            using var file = new AttackConfigFile();
+            file.UseForReloads(typeof(EnemyAttackController));
+            yield return BeginBossCombo(file);
+            var enemy = EnemyAttack;
+            var view = enemy.GetComponentInChildren<EnemyAttackPresentation>();
+            var edge = view.transform.Find("WindupEdge").GetComponent<LineRenderer>();
+            var trail = view.transform.Find("SwingTrail").GetComponent<LineRenderer>();
+            var screen = HudPart<CanvasRenderer>("DamageVignette");
+            var sparks = player.Find("CombatFeedback/Spark0").GetComponent<LineRenderer>();
+            for (var i = 0; i < 90 && enemy.PhaseProgress < 0.78f; i++) yield return null;
+            Assert.That(edge.enabled && !sparks.enabled && screen.GetAlpha() == 0, Is.True);
+            UiEvidenceCapture.Save("Readability/Windup.png");
+            yield return WaitForEnemyPhase(AttackPhase.Active);
+            yield return Frames(2);
+            Assert.That(trail.enabled && sparks.enabled, Is.True);
+            Assert.That(screen.GetAlpha(), Is.GreaterThan(0.2f));
+            UiEvidenceCapture.Save("Readability/Impact.png");
+            yield return WaitForEnemyPhase(AttackPhase.Recovery);
+            yield return Frames(2);
+            Assert.That(edge.enabled || trail.enabled, Is.False);
+            yield return PressLock();
+            yield return WaitForReturnCut();
+            for (var i = 0; i < 90 && enemy.PhaseProgress < 0.76f; i++) yield return null;
+            Assert.That(Lock.IsLocked && edge.enabled, Is.True);
+            Assert.That(sparks.enabled || screen.GetAlpha() > 0, Is.False);
+            UiEvidenceCapture.Save("Readability/Locked.png");
+        }
+
+        [UnityTest]
         public IEnumerator BossRigTracksBothHandsAcrossThreeCutsWithoutChangingDamage()
         {
             using var file = new AttackConfigFile();

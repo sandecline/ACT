@@ -32,6 +32,7 @@ namespace UnityARPG.Combat
         private Renderer[] graybox;
         private KatanaMotion motion;
         public KatanaRig Rig { get; private set; }
+        internal CombatFeedback Feedback { get; private set; }
         public bool RigVisible => Rig != null && Rig.Root.gameObject.activeSelf;
         private static readonly int[] Lights =
         {
@@ -53,7 +54,12 @@ namespace UnityARPG.Combat
                 restWeaponPosition = weaponPivot.localPosition;
                 var blade = weaponPivot.Find("Blade");
                 if (blade != null && blade.TryGetComponent<Renderer>(out var renderer))
-                    trail = new IaiBladeTrail(weaponPivot, renderer.sharedMaterial);
+                {
+                    var extension = attacks?.Snapshot?.Attacks.BladeExtension ?? 0;
+                    blade.localScale += Vector3.forward * extension;
+                    blade.localPosition += Vector3.forward * (extension * 0.5f);
+                    trail = new IaiBladeTrail(weaponPivot, renderer.sharedMaterial, 1.38f + extension);
+                }
             }
         }
 
@@ -68,7 +74,8 @@ namespace UnityARPG.Combat
                 {
                     var node = new GameObject("CombatFeedback");
                     node.transform.SetParent(attacks.transform, false);
-                    node.AddComponent<CombatFeedback>().Initialize(attacks, mesh.sharedMaterial);
+                    Feedback = node.AddComponent<CombatFeedback>();
+                    Feedback.Initialize(attacks, mesh.sharedMaterial, this);
                 }
             }
         }
@@ -88,7 +95,7 @@ namespace UnityARPG.Combat
                 if (!profile || !profile.Available || attacks == null || !attacks.GetComponent<PlayerMotor>()
                     || !attacks.GetComponent<PlayerHitReaction>() || !attacks.GetComponent<PlayerDodgeController>()) return;
                 graybox = GetComponentsInChildren<Renderer>(true);
-                Rig = new KatanaRig(transform, profile);
+                Rig = new KatanaRig(transform, profile, attacks.Snapshot.Attacks.BladeExtension);
                 motion = new KatanaMotion(attacks);
                 if (attacks.TryGetComponent<TargetHitFeedback>(out var feedback))
                     feedback.SetCharacter(Rig.Body);
@@ -106,14 +113,44 @@ namespace UnityARPG.Combat
             motion?.Reset();
         }
 
+        // 把挥刀前半段放在前摇末尾，判定打开时刀刃已到身前。收招与特殊拔刀保持原采样。
+        private void SampleSwing(out AttackPhase phase, out float progress)
+        {
+            phase = attacks ? attacks.Phase : AttackPhase.Idle;
+            progress = attacks ? attacks.PhaseProgress : 0;
+            if (phase is not (AttackPhase.Windup or AttackPhase.Active)
+                || attacks.CurrentKind is AttackKind.Iai or AttackKind.DrawSlash) return;
+            var contact = attacks.CurrentKind is AttackKind.Heavy or AttackKind.ChargedHeavy ? 0.75f : 0.5f;
+            if (phase == AttackPhase.Active)
+            {
+                // 蹬步接近刀尖距离时仍保持刀刃朝前，落脚后再甩向侧后方。
+                var follow = attacks.CurrentKind == AttackKind.Light
+                    ? (Feedback ? Feedback.LightFollowThrough(progress) : progress)
+                    : Mathf.Lerp(progress, progress * progress, 0.84f);
+                progress = Mathf.Lerp(contact, 1, follow);
+                return;
+            }
+            var swing = contact > 0.7f ? 0.105f : attacks.CurrentAttackIndex == 3 ? 0.11f : 0.085f;
+            var release = 1 - Mathf.Min(0.4f, swing / attacks.Timing.Windup);
+            if (progress < release) progress /= release;
+            else
+            {
+                phase = AttackPhase.Active;
+                progress = contact * Mathf.InverseLerp(release, 1, progress);
+            }
+        }
+
         private void LateUpdate()
         {
             RestoreFall();
+            // 只停留命中首帧的刀势，受击、切换招式与威胁判定仍按对局时间推进。
+            if (Feedback && Feedback.HoldSwing) return;
+            SampleSwing(out var visualPhase, out var visualTime);
             // 两种表现共用战斗时钟，保留支点采样供运行时切换和旧场景对照。
             if (RigVisible)
             {
-                Rig.Apply(motion.Sample());
-                Rig.SampleTrail(attacks.Iai, attacks.Phase);
+                Rig.Apply(motion.Sample(visualPhase, visualTime));
+                Rig.SampleTrail(attacks.Iai, attacks.Phase, attacks.PhaseProgress);
             }
             if (attacks == null || !attacks.Iai.Active) trail?.Clear();
             if (attacks != null && attacks.IsGrabbed)
@@ -165,7 +202,7 @@ namespace UnityARPG.Combat
                 AttackKind.Pursuit => Pursuit,
                 AttackKind.Breaker => Breaker,
                 AttackKind.DrawSlash => DrawSlash,
-                AttackKind.Iai => IaiStates[attacks.Iai.Level - 1],
+                AttackKind.Iai => IaiStates[Mathf.Max(0, attacks.Iai.Level - 1)],
                 _ => Lights[attacks.CurrentAttackIndex]
             };
             // 松开或蓄满自动出招时，从已蓄到的准备姿态继续，不先跳回待机位置。
@@ -200,6 +237,8 @@ namespace UnityARPG.Combat
             transform.SetLocalPositionAndRotation(restPosition, restRotation);
             falling = false;
         }
+
+        private void OnDestroy() => Rig?.ReleaseMeshes();
 
         private void OnDisable()
         {

@@ -66,30 +66,30 @@ namespace UnityARPG.Tests
             yield return Frames(2);
             var stamina = Attack.Stamina;
             yield return ClickLight();
-            Assert.That(stamina.Current, Is.EqualTo(90));
+            Assert.That(stamina.Current, Is.EqualTo(92));
             yield return WaitForRecoveryTail();
             yield return ClickLight();
-            Assert.That(stamina.Current, Is.EqualTo(90), "缓存不预扣。");
+            Assert.That(stamina.Current, Is.EqualTo(92), "缓存不预扣。");
             yield return WaitForAttackIndex(1);
-            Assert.That(stamina.Current, Is.EqualTo(80));
+            Assert.That(stamina.Current, Is.EqualTo(84));
             yield return WaitForRecoveryTail();
             yield return ClickLight();
             yield return WaitForAttackIndex(2);
-            Assert.That(stamina.Current, Is.EqualTo(66));
+            Assert.That(stamina.Current, Is.EqualTo(73));
             yield return WaitForAttackEnd();
             PlayerReceiver.Health.ResetForEncounter();
             yield return HoldHeavy();
             Assert.That(stamina.Current, Is.EqualTo(100));
             yield return ReleaseHeavy();
-            Assert.That(stamina.Current, Is.EqualTo(78));
+            Assert.That(stamina.Current, Is.EqualTo(82));
             yield return WaitForAttackEnd();
             PlayerReceiver.Health.ResetForEncounter();
             yield return HoldHeavy();
             yield return WaitForFullCharge();
             yield return Frames(2);
-            Assert.That(stamina.Current, Is.EqualTo(70));
+            Assert.That(stamina.Current, Is.EqualTo(76));
             yield return ReleaseHeavy();
-            Assert.That(stamina.Current, Is.EqualTo(70));
+            Assert.That(stamina.Current, Is.EqualTo(76));
         }
 
         [UnityTest]
@@ -108,14 +108,14 @@ namespace UnityARPG.Tests
             SetKeys(Key.LeftShift);
             yield return null;
             Assert.That(Dodge.HasBufferedDodge, Is.True);
-            Assert.That(stamina.Current, Is.EqualTo(90));
+            Assert.That(stamina.Current, Is.EqualTo(92));
             SetKeys();
             for (var frame = 0; frame < 8 && !Dodge.IsDodging; frame++) yield return null;
             Assert.That(Dodge.IsDodging, Is.True);
-            Assert.That(stamina.Current, Is.EqualTo(70));
+            Assert.That(stamina.Current, Is.EqualTo(76));
             Assert.That(PlayerReceiver.TryReceiveDamage(1), Is.True);
             Assert.That(Dodge.IsDodging, Is.False);
-            Assert.That(stamina.Current, Is.EqualTo(70));
+            Assert.That(stamina.Current, Is.EqualTo(76));
         }
 
         [UnityTest]
@@ -184,14 +184,14 @@ namespace UnityARPG.Tests
             yield return WaitForFullCharge();
             yield return ReleaseHeavy();
             yield return Frames(4);
-            Assert.That(HudPart<Text>("StaminaValue").text, Is.EqualTo("70 / 100"));
-            Assert.That(HudFill("StaminaFill"), Is.EqualTo(0.7f).Within(0.001f));
+            Assert.That(HudPart<Text>("StaminaValue").text, Is.EqualTo("76 / 100"));
+            Assert.That(HudFill("StaminaFill"), Is.EqualTo(0.76f).Within(0.001f));
             UiEvidenceCapture.Save("Stamina/ChargedThrust.png");
             yield return WaitForRecoveryTail(0.04f);
-            Assert.That(stamina.Current, Is.EqualTo(70), "即使恢复延迟已过，攻击中也不自然回复。");
+            Assert.That(stamina.Current, Is.EqualTo(76), "即使恢复延迟已过，攻击中也不自然回复。");
             yield return WaitForAttackEnd();
             yield return Frames(12);
-            Assert.That(stamina.Current, Is.InRange(74f, 77f));
+            Assert.That(stamina.Current, Is.InRange(81f, 84f));
             yield return ReloadForAttackConfig();
             Assert.That(Attack.Stamina, Is.Not.SameAs(stamina));
             Assert.That(Attack.Stamina.Current, Is.EqualTo(100));

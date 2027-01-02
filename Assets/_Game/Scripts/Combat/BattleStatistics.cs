@@ -72,7 +72,7 @@ namespace UnityARPG.Combat
             var key = kind switch
             {
                 AttackKind.Light => "Light" + (player.CurrentAttackIndex + 1),
-                AttackKind.Iai => "Iai" + player.Iai.Level,
+                AttackKind.Iai => player.Iai.Level == 0 ? "IaiNormal" : "Iai" + player.Iai.Level,
                 _ => kind.ToString()
             };
             if (kind == AttackKind.Light && player.CurrentAttackIndex == 3) Record.fourCuts++;

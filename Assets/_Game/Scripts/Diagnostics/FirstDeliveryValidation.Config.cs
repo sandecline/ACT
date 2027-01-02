@@ -53,6 +53,7 @@ namespace UnityARPG.Diagnostics
                 "预选训练招式未提交时保持原地练习");
             var original = Attacks.ConfigVersion;
             yield return CheckConfigRound(10, 3, 10, false, 10);
+            yield return ValidateIaiRound(0);
             for (var step = 1; step <= 4; step++)
             {
                 // 仅通过证据目录同步，独立程序不改写自身 StreamingAssets。
@@ -83,6 +84,12 @@ namespace UnityARPG.Diagnostics
                     Check(current == original, "恢复原文件后版本摘要一致");
                     yield return CheckConfigRound(10, 3, 10, false, 10);
                     yield return FinishDefaultKatanaCombo();
+                    // 只在验证副本用练习补满战意并提高靶子生命，避免截断无痕的实际伤害。
+                    Attacks.Spirit.RefillForPractice();
+                    Enemy.GetComponent<ActorHealth>().ConfigureEncounter(300);
+                    Teleport(new Vector3(0, 0, 2.9f));
+                    yield return ValidateIaiRound(3);
+                    PlayerReceiver.Health.ResetForEncounter();
                     yield return ValidateRigMovement();
                     yield return SaveHealingBinding();
                 }
@@ -219,7 +226,7 @@ namespace UnityARPG.Diagnostics
             yield return CombatWait(() => enemy.Phase == AttackPhase.Windup, "到达停步距离后交给近战前摇");
             var stop = enemy.transform.position;
             var gap = Vector3.ProjectOnPlane(stop - player.position, Vector3.up).magnitude;
-            Check(Mathf.Abs(gap - 1.65f) < 0.005f && start == boss.StartedAt, "停在内圈，暂停未重启接战");
+            Check(Mathf.Abs(gap - 2.24f) < 0.005f && start == boss.StartedAt, "停在内圈，暂停未重启接战");
             yield return VerifyBossCombo(enemy, gap, hand, initial);
             var target = enemy.GetComponent<DamageReceiver>();
             Check(enemy.Tactics?.Difficulty == BossDifficulty.Normal && target.Health.Maximum == 2500,
@@ -253,28 +260,38 @@ namespace UnityARPG.Diagnostics
                 Check(!hand && blade.enabled && !blade.forceRenderingOff && blade.gameObject.activeInHierarchy
                     && Vector3.Angle(blade.transform.forward, enemy.transform.forward) > 60, "横断前摇已侧拉灰盒剑");
             }
+            var cue = enemy.GetComponentInChildren<EnemyAttackPresentation>().transform.Find("WindupEdge");
+            Check(cue && cue.GetComponent<LineRenderer>().enabled, "横断前摇可见剑锋蓄力");
             CaptureImage("BossStrike.png");
             yield return CombatWait(() => PlayerReceiver.HitCount == 1, "横断实际命中");
+            Check(Mathf.Abs(Vector3.Distance(stop, enemy.transform.position) - 0.38f) < 0.005f, "横断跟步 0.38 米");
             var first = enemy.LastHitTime;
             Check(PlayerReceiver.Health.Current == 90, "横断只扣 10 生命");
+            yield return null;
+            Check(player.Find("CombatFeedback/Spark0").GetComponent<LineRenderer>().enabled, "横断命中后产生接触火花");
+            CaptureImage("BossImpact.png");
             yield return CombatWait(() => enemy.CurrentStrike == BossStrike.ReturnCut && enemy.Elapsed >= 0.10f,
                 "横断接入回锋前摇");
             CaptureImage("BossReturn.png");
             yield return CombatWait(() => PlayerReceiver.HitCount == 2, "回锋独立命中");
+            Check(Mathf.Abs(Vector3.Distance(stop, enemy.transform.position) - 0.60f) < 0.005f, "回锋再跟步 0.22 米");
             var interval = enemy.LastHitTime - first;
             Check(PlayerReceiver.Health.Current == 78 && enemy.AttackSequence == 2
                 && interval > 0.55 && interval < 0.60, "横断和回锋先扣除 22 生命");
             yield return CombatWait(() => enemy.CurrentStrike == BossStrike.Cleave
                 && enemy.Phase == AttackPhase.Windup && enemy.PhaseProgress >= 0.65f, "回锋后接裂地");
+            CheckRaisedTip(enemy, "裂地");
             CaptureImage("BossCleave.png");
             Check(enemy.AttackSequence == 3 && PlayerReceiver.HitCount == 2, "第三击独立前摇，无提前伤害");
             yield return CombatWait(() => enemy.Phase == AttackPhase.Recovery && enemy.PhaseProgress >= 0.22f,
                 "裂地劈下后进入收招");
             CaptureImage("BossRecovery.png");
             yield return CombatWait(() => !enemy.IsAttacking, "三刀完成收招");
-            Check(PlayerReceiver.Health.Current == 60 && enemy.transform.position == stop && enemy.AttackSequence == 3
+            Check(PlayerReceiver.Health.Current == 60 && enemy.AttackSequence == 3
+                && Mathf.Abs(Vector3.Distance(stop, enemy.transform.position) - 0.84f) < 0.005f
                 && Quaternion.Angle(facing, enemy.transform.rotation) < 0.01f && PlayerReceiver.HitCount == 3,
-                "三刀均锁向，合计扣除 40 生命");
+                "三刀均锁向并停在 1.4 米，合计扣除 40 生命");
+            stop = enemy.transform.position;
             var duration = enemy.Approach.Elapsed;
             yield return CombatWait(() => enemy.Defense.IsGuarding, "首组收招后才举剑格挡");
             CaptureImage("BossGuard.png");
@@ -300,26 +317,30 @@ namespace UnityARPG.Diagnostics
             yield return VerifyBossCounter(enemy);
             yield return CombatWait(() => enemy.CurrentStrike == BossStrike.Sweep, "反击完整收招后重新横断");
             // 收招在 LateUpdate 结束，下一次 Update 已允许接近。只在出刀期间测量锁向和位移。
+            stop = enemy.transform.position;
+            facing = enemy.transform.rotation;
+            var committed = Mathf.Clamp(Vector3.Dot(player.position - stop, enemy.transform.forward) - 1.4f, 0, 0.38f);
             var maxTravel = 0f;
             var maxTurn = 0f;
             var recovery = 0f;
             SetKeys(Key.S);
             for (var frame = 0; frame < 150 && enemy.IsAttacking; frame++)
             {
-                if (frame == 28) SetKeys();
+                if (frame == 32) SetKeys();
                 maxTravel = Mathf.Max(maxTravel, Vector3.Distance(enemy.transform.position, stop));
                 maxTurn = Mathf.Max(maxTurn, Quaternion.Angle(enemy.transform.rotation, facing));
                 if (enemy.Phase == AttackPhase.Recovery) recovery = enemy.PhaseProgress;
                 yield return null;
             }
             SetKeys();
-            Check(!enemy.IsAttacking && recovery > 0.98f && maxTravel < 0.001f && maxTurn < 0.01f,
+            Check(!enemy.IsAttacking && recovery > 0.98f && Mathf.Abs(maxTravel - committed) < 0.005f && maxTurn < 0.01f,
                 $"横断落空收招 {recovery:F3}，出刀位移 {maxTravel:F4} 米，转向 {maxTurn:F3} 度");
             Check(enemy.AttackSequence == 7 && PlayerReceiver.HitCount == 4,
                 $"退远后累计出刀 {enemy.AttackSequence} 次、命中 {PlayerReceiver.HitCount} 次，未接回锋");
+            stop = enemy.transform.position;
             yield return CombatWait(() => enemy.Approach.State == BossApproachState.Approaching
                 && Vector3.Distance(enemy.transform.position, stop) > 0.01f, "横断收招后重新接近");
-            evidence.checks.Add($"C11g Boss 距离 {gap:F4} 首组收招 {duration:F4} 秒 间隔 {interval:F4} 秒 " +
+            evidence.checks.Add($"C16c Boss 距离 {gap:F4} 首组收招 {duration:F4} 秒 间隔 {interval:F4} 秒 " +
                 $"命中 {PlayerReceiver.HitCount} 弹反 {Attacks.Defense.SuccessfulParries} 后撤 {retreat:F4} 米");
             // 自由移动按 S 会背对敌人。用实际锁定输入重新转身，再验证正面弹反。
             yield return MiddleClick();
@@ -329,11 +350,21 @@ namespace UnityARPG.Diagnostics
             yield return VerifyBossDelay(enemy);
         }
 
+        private void CheckRaisedTip(EnemyAttackController enemy, string strike)
+        {
+            var view = enemy.GetComponentInChildren<EnemyAttackPresentation>();
+            var edge = view.transform.Find("WindupEdge").GetComponent<LineRenderer>();
+            var tip = UnityEngine.Camera.main.WorldToViewportPoint(edge.GetPosition(1));
+            Check(edge.enabled && tip.z > 0 && tip.x > 0 && tip.x < 1 && tip.y > 0 && tip.y < 1,
+                $"{strike}蓄力时剑尖在画面内，坐标 {tip.x:F3}, {tip.y:F3}");
+        }
+
         private IEnumerator VerifyBossDelay(EnemyAttackController enemy)
         {
             yield return CombatWait(() => enemy.CurrentStrike == BossStrike.DelayedCleave
                 && enemy.Elapsed >= 0.55f, "重新接近并接入沉锋停剑");
             var hits = PlayerReceiver.HitCount;
+            CheckRaisedTip(enemy, "沉锋");
             CaptureImage("BossDelayed.png");
             Check(hits == 6 && enemy.AttackSequence == 10 && enemy.Phase == AttackPhase.Windup,
                 "沉锋停剑期间未提前扣血");
@@ -343,7 +374,7 @@ namespace UnityARPG.Diagnostics
             yield return CombatWait(() => !enemy.IsAttacking, "沉锋完成长收招");
             Check(PlayerReceiver.HitCount == hits && enemy.AttackSequence == 10 && PlayerReceiver.Health.Current == 26,
                 "三段封顶，弹反沉锋保留生命");
-            evidence.checks.Add($"C11g Branch 裂地 18 沉锋弹反 总出刀 {enemy.AttackSequence} 命中 {hits} " +
+            evidence.checks.Add($"C16c Branch 裂地 18 沉锋弹反 总出刀 {enemy.AttackSequence} 命中 {hits} " +
                 $"生命 {PlayerReceiver.Health.Current:F1} 战意 {Attacks.Spirit.Current:F1}");
         }
 
@@ -365,11 +396,16 @@ namespace UnityARPG.Diagnostics
                 "受力后反击有独立前摇");
             CaptureImage("BossCounter.png");
             Check(enemy.Phase == AttackPhase.Windup && PlayerReceiver.Health.Current == hp, "反击前摇尚未生效");
+            // 前两刀加上玩家自己的跟步已经进入贴身区，主动拉开，下一轮才能验证横断落空。
+            yield return CombatWait(() => enemy.Phase == AttackPhase.Recovery && !HitReaction.IsStunned, "反击后恢复行动");
+            SetKeys(Key.S);
+            yield return UiFrames(13);
+            SetKeys();
             yield return CombatWait(() => !enemy.IsAttacking, "反击完整收招");
             var damage = hp - PlayerReceiver.Health.Current;
             Check(damage == 12 && enemy.AttackSequence == sequence + 1 && enemy.Defense.State == BossDefenseState.None
                 && receiver.HitCount == 0 && Attacks.Spirit.Current == spirit + gain, "只反击一次，未接回锋或重复给战意");
-            evidence.checks.Add($"C11g Guard 战意 +{gain:F1} 架势 -{loss:F1} 反击伤害 {damage:F1} 总出刀 {enemy.AttackSequence}");
+            evidence.checks.Add($"C16c Guard 战意 +{gain:F1} 架势 -{loss:F1} 反击伤害 {damage:F1} 总出刀 {enemy.AttackSequence}");
         }
 
         private IEnumerator VerifyHealingRelaunch()
@@ -403,7 +439,7 @@ namespace UnityARPG.Diagnostics
         {
             var target = Enemy.GetComponent<DamageReceiver>();
             var p = player.position;
-            evidence.checks.Add($"C11g {name} 帧 {Time.frameCount - start} {Attacks.Phase} {Attacks.Elapsed:F4} " +
+            evidence.checks.Add($"C16c {name} 帧 {Time.frameCount - start} {Attacks.Phase} {Attacks.Elapsed:F4} " +
                 $"位置 {p.x:F4},{p.y:F4},{p.z:F4} 命中 {target.HitCount} 伤害 {target.TotalDamage:F3} " +
                 $"架势 {Enemy.Posture.Current:F3} 体力 {Attacks.Stamina.Current:F3} 战意 {Attacks.Spirit.Current:F3} " +
                 $"受击 {PlayerReceiver.HitCount} 硬直 {HitReaction.IsStunned}");
@@ -432,7 +468,7 @@ namespace UnityARPG.Diagnostics
             RecordPose("Draw", start);
             yield return CombatWait(() => !Attacks.IsAttacking, "拔刀结束");
             var target = Enemy.GetComponent<DamageReceiver>();
-            Check(target.HitCount == 2 && target.TotalDamage == 37 && Attacks.Spirit.Current == 100, "首刀与拔刀各一次，战意不变");
+            Check(target.HitCount == 2 && target.TotalDamage == 37 && Attacks.Spirit.Current == 115, "首刀与拔刀各一次，拔刀获得 15 战意");
             yield return AttackClick(MouseButton.Left);
             Check(Attacks.IsAttacking && PlayerReceiver.TryReceiveMeleeDamage(10, player.position + player.forward * 2),
                 "前摇中收到正面近战攻击");
@@ -448,26 +484,41 @@ namespace UnityARPG.Diagnostics
             yield return EnterReady();
             var target = Enemy.GetComponent<DamageReceiver>();
             target.Health.ResetForEncounter();
+            var before = Attacks.Spirit.Current;
+            if (level > 0)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
+                yield return CombatWait(() => Attacks.Iai.ChargeLevel == level, $"蓄势至 {level} 阶");
+                Check(Attacks.Stance.Ready && Attacks.Spirit.Current == before, "按住不预扣战意");
+                yield return UiFrames(2);
+                CaptureImage($"Charge{level}.png");
+            }
+
             Enemy.enabled = true;
             yield return CombatWait(() => Enemy.Phase == AttackPhase.Windup && Enemy.Elapsed >= Enemy.Timing.Windup - 0.095f,
                 "等待中央敌人前摇末段");
             var start = Time.frameCount;
-            yield return AttackClick(MouseButton.Right);
+            if (level == 0) yield return AttackClick(MouseButton.Right);
+            else InputSystem.QueueStateEvent(mouse, new MouseState());
             yield return CombatWait(() => Attacks.Iai.Succeeded, $"{level} 阶居合识破真实敌人来击");
-            var first = level == 1;
-            Check(Attacks.Iai.Level == level && Attacks.Iai.Spent == (first ? 100 : 250) && Attacks.Spirit.Current == 0,
-                $"{level} 阶居合扣清战意和余量");
-            if (first)
+            var expected = level == 0 ? before + 50 : before - level * 100;
+            Check(Attacks.Iai.Level == level && Attacks.Iai.Spent == level * 100 && Attacks.Spirit.Current == expected,
+                $"普通识破回充或按阶扣费，剩余 {expected} 战意");
+            yield return CombatWait(() => Attacks.Phase == AttackPhase.Active && Attacks.PhaseProgress >= 0.72f, "居合挥刀");
+            RecordPose(level switch { 0 => "NormalIai", 1 => "Flash", 2 => "Cross", _ => "Trace" }, start);
+            if (level == 3)
             {
-                yield return CombatWait(() => Attacks.Phase == AttackPhase.Active && Attacks.PhaseProgress >= 0.7f, "一闪有效段");
-                RecordPose("Flash", start);
+                yield return CombatWait(() => Attacks.Phase == AttackPhase.Recovery && Attacks.PhaseProgress >= 0.66f, "无痕收势");
+                Check(!Attacks.Stance.Active && (!Appearance.RigVisible || Appearance.Rig.Docked), "收刀动作不授予新派生");
+                CaptureImage("TraceReturn.png");
             }
             yield return CombatWait(() => !Attacks.IsAttacking, "居合完整收招");
-            var damage = first ? 40 : 95.625f;
-            var posture = first ? 30 : 73.125f;
+            var damage = level switch { 0 => 18, 1 => 40, 2 => 85, _ => 150 };
+            var posture = level switch { 0 => 12, 1 => 30, 2 => 65, _ => 100 };
             Check(target.HitCount == 1 && target.TotalDamage == damage && Enemy.Posture.Current == Enemy.Posture.Maximum - posture,
                 $"居合只结算一次，伤害 {damage}，削架势 {posture}");
-            Check(Attacks.GetComponent<DamageReceiver>().HitCount == 0 && !Attacks.Iai.Protected, "来击被化解，收招后保护已结束");
+            Check(PlayerReceiver.HitCount == 0 && !Attacks.Iai.Protected, "来击被化解，收招后保护已结束");
+            Enemy.enabled = false;
         }
 
         private IEnumerator ValidateRigMovement()
@@ -493,11 +544,17 @@ namespace UnityARPG.Diagnostics
         private IEnumerator FinishDefaultKatanaCombo()
         {
             // 接着默认配置的首刀，验证独立包内四段实际命中和资源结算。
+            var costs = new[] { 8, 8, 11, 15 };
+            Check(Attacks.Stamina.Current == 100 - costs[0], "首刀消耗 8 点体力");
             for (var index = 1; index < 4; index++)
             {
+                var before = Attacks.Stamina.Current;
                 yield return AttackClick(MouseButton.Left);
                 Check(Attacks.CurrentAttackIndex == index, $"实际发动第 {index + 1} 刀");
-                if (index == 3) Check(Attacks.Stamina.Current == 46, "第四刀启动后体力剩余 46");
+                Check(Attacks.Stamina.Current == before - costs[index], $"第 {index + 1} 刀消耗 {costs[index]} 点体力");
+                yield return CombatWait(() => Attacks.Phase == AttackPhase.Active && Attacks.PhaseProgress >= 0.26f,
+                    $"第 {index + 1} 刀生效");
+                CaptureImage($"Light{index + 1}.png");
                 yield return CombatWait(() => !Attacks.IsAttacking, $"第 {index + 1} 刀结束");
             }
             var target = Enemy.GetComponent<DamageReceiver>();
@@ -523,7 +580,12 @@ namespace UnityARPG.Diagnostics
             Teleport(new Vector3(0, 0, 3.6f));
             var start = Time.frameCount;
             yield return AttackClick(MouseButton.Left);
-            if (damage == 17 && !fallback)
+            if (damage == 10 && !fallback)
+            {
+                yield return CombatWait(() => Attacks.Phase == AttackPhase.Active && Attacks.PhaseProgress >= 0.26f, "默认首刀生效");
+                CaptureImage("Light1.png");
+            }
+            else if (damage == 17 && !fallback)
             {
                 yield return CombatWait(() => Attacks.Phase == AttackPhase.Active && Attacks.PhaseProgress >= 0.55f, "首刀有效段");
                 RecordPose("Cut", start);

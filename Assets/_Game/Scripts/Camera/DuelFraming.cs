@@ -22,13 +22,11 @@ namespace UnityARPG.Cameras
             var direction = distance > 0.01f ? gap / distance : Vector3.zero;
             var facing = Quaternion.Euler(0, yaw, 0);
             var weight = 0f;
-            var duel = EncounterSelection.Drill != UnityARPG.Enemy.BossStrike.None ||
-                EncounterSelection.Preview || EncounterSelection.IsChallenge;
-            if (duel && opponent && opponent.IsAlive && attacks.isActiveAndEnabled &&
+            if (opponent && opponent.isActiveAndEnabled && opponent.IsAlive && attacks.isActiveAndEnabled &&
                 (!locked || targetLock.CurrentTarget.transform == opponent.transform))
             {
                 var alignment = Vector3.Dot(facing * Vector3.forward, direction);
-                weight = Mathf.InverseLerp(3.5f, 1.55f, distance) * Mathf.InverseLerp(0.68f, 0.98f, alignment);
+                weight = Mathf.InverseLerp(4.1f, 1.7f, distance) * Mathf.InverseLerp(0.72f, 0.98f, alignment);
             }
             var delta = Time.deltaTime;
             endingBlend = Mathf.MoveTowards(endingBlend, finish ? 1 : 0, delta * 2.8f);
@@ -42,7 +40,8 @@ namespace UnityARPG.Cameras
                 side = Mathf.Abs(angle) < 0.24f ? -1 : Mathf.Sign(angle);
             }
             interaction = Mathf.MoveTowards(interaction, paired ? 1 : 0, delta * 3.7f);
-            var offset = locked ? -22 * close : 0;
+            // 近身时把武士放在左侧，露出敌人的双手。侧向看或转身时逐渐交还自由视角。
+            var offset = (locked ? -48 : -41) * close;
             if (finishNearby)
                 offset = Mathf.DeltaAngle(yaw, Quaternion.LookRotation(direction).eulerAngles.y + side * 53);
             else if (paired && distance > 0.01f)
@@ -52,10 +51,12 @@ namespace UnityARPG.Cameras
 
             var view = Quaternion.Euler(0, yaw + sideAngle, 0);
             var framing = close * (1 - interaction);
-            var shoulder = view * Vector3.right * (framing * (locked ? 0.27f : 0.52f));
-            var center = direction * (Mathf.Min(distance, 1.3f) * interaction * 0.44f);
-            var height = -0.10f * framing - 0.36f * interaction;
-            var viewPitch = Mathf.Lerp(pitch + framing * 7, 12, interaction);
+            var shoulder = view * Vector3.right * (framing * (locked ? 0.83f : 0.8f));
+            // 近战举剑时给延长后的剑尖留出上沿空间，抓投和处决继续用各自的双人构图。
+            var center = direction * (Mathf.Min(distance, 1.3f) * interaction * 0.44f)
+                         - view * Vector3.forward * (framing * 0.84f);
+            var height = 0.5f * framing - 0.36f * interaction;
+            var viewPitch = Mathf.Lerp(pitch + framing * (locked ? 7 : 11), 12, interaction);
             // 倒地后把镜头落点降到两人膝部，远距离落败时单独照顾武士身后的落点。
             if (endingBlend > 0)
             {

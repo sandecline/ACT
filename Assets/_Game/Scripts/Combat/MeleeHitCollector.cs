@@ -45,6 +45,7 @@ namespace UnityARPG.Combat
         public AttackImpact Impact { get; private set; }
         public EnemyAttackController Enemy { get; private set; }
         public double LastHitTime { get; private set; } = double.NegativeInfinity;
+        public DamageReceiver LastTarget { get; private set; }
         public bool HasActiveStep => active && activeFrame == Time.frameCount;
         public bool HasContacts => contacts.Count > 0;
         public double ContactTime => effectiveTime;
@@ -67,6 +68,7 @@ namespace UnityARPG.Combat
         {
             active = false;
             activeFrame = -1;
+            LastTarget = null;
             committed.Clear();
             seen.Clear();
             contacts.Clear();
@@ -122,6 +124,7 @@ namespace UnityARPG.Combat
                 if (notice.HasResult) notices.Add(notice);
                 committed.Add(hit.Target);
                 LastHitTime = hit.EffectiveTime;
+                LastTarget = hit.Target;
                 ContactAccepted?.Invoke(result);
                 Resolved?.Invoke(result, notice.Applied);
             }

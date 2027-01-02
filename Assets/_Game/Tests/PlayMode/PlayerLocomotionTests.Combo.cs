@@ -32,7 +32,7 @@ namespace UnityARPG.Tests
                     Is.EqualTo(Animator.StringToHash("LightAttack" + (next + 1))));
                 Assert.That(receiver.HitCount, Is.EqualTo(next));
             }
-            Assert.That(Attack.Stamina.Current, Is.EqualTo(46));
+            Assert.That(Attack.Stamina.Current, Is.EqualTo(58));
             yield return WaitForAttackEnd();
             Assert.That(receiver.HitCount, Is.EqualTo(4));
             Assert.That(receiver.TotalDamage, Is.EqualTo(66));
@@ -179,7 +179,7 @@ namespace UnityARPG.Tests
             yield return WaitForRecoveryTail();
             yield return ClickLight();
             yield return WaitForAttackIndex(1);
-            yield return Frames(8);
+            yield return Frames(5);
             Assert.That(HorizontalDistance(position, player.position), Is.LessThan(0.001f));
             // 第一刀在空中，落地后缓存的第二刀可在前摇修正到限角，尚未开始踏步。
             Assert.That(Quaternion.Angle(rotation, player.rotation), Is.EqualTo(35).Within(0.05f));

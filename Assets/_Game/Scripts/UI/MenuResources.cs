@@ -30,6 +30,7 @@ namespace UnityARPG.UI
             display = LoadFont("SimSun", "Microsoft YaHei");
             foreach (var label in root.GetComponentsInChildren<Text>(true)) label.font = body;
             foreach (var label in titles) label.font = display;
+            MenuTheme.Install(root, display);
             module.enabled = false;
             module.UnassignActions();
             actions = UnityEngine.Object.Instantiate(source);

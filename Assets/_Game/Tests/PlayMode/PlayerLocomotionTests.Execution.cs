@@ -42,7 +42,10 @@ namespace UnityARPG.Tests
             yield return Frames(20);
             Assert.That(victim.HitCount, Is.EqualTo(1));
             UiEvidenceCapture.Save("Boss/ExecutionThrust.png");
-            yield return Frames(8);
+            yield return Frames(7);
+            Assert.That(victim.Health.IsAlive, Is.True);
+            // 第 28 个模拟帧跨过 0.46 秒，LateUpdate 提交处决伤害后再读取。
+            yield return Frames(2);
             Assert.That(victim.Health.IsAlive, Is.False);
             Assert.That(Attack.Exchange.Outcome, Is.EqualTo(DuelOutcome.Victory));
             yield return Frames(45);

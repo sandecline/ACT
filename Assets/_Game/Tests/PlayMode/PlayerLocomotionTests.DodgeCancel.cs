@@ -204,11 +204,12 @@ namespace UnityARPG.Tests
                 InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
                 yield return Frames(2);
                 Assert.That(Attack.IsAttacking && !Dodge.IsDodging, Is.True, reason);
-                Assert.That(Attack.HasBufferedLight, Is.True, "非法闪避不能吞掉正常攻击缓存。");
+                Assert.That(Attack.HasPendingChord, Is.True, "非法闪避不能吞掉等待收刀组合的首键。");
                 SetKeys();
                 InputSystem.QueueStateEvent(mouse, new MouseState());
                 // 再按一次刷新原 0.2 秒缓存，确保等待完整后摇时请求仍有效。
                 yield return Frames(2);
+                Assert.That(Attack.HasBufferedLight, Is.True, "松开后需要落入正常轻击缓存。");
                 yield return ClickLight();
                 yield return WaitForAttackIndex(1);
                 motor.enabled = true;

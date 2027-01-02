@@ -11,10 +11,63 @@ namespace UnityARPG.Tests
     public partial class PlayerLocomotionTests
     {
         [UnityTest]
+        public IEnumerator KatanaReachConnectsAfterStepButMissesBeyondTipAndStopsClose()
+        {
+            var target = Target("TargetCenter").GetComponent<DamageReceiver>();
+            Teleport(target.transform.position + Vector3.back * 3.25f);
+            yield return Frames(3);
+            yield return ClickLight();
+            yield return WaitForAttackEnd();
+            Assert.That(target.HitCount, Is.Zero);
+            yield return Frames(40);
+            Teleport(target.transform.position + Vector3.back * 2.72f);
+            yield return Frames(3);
+            yield return ClickLight();
+            yield return WaitForCancelElapsed(Attack.Timing.Windup * 0.68f);
+            UiEvidenceCapture.Save("Reach/Load.png");
+            Assert.That(target.HitCount, Is.Zero);
+            for (var i = 0; i < 40 && target.HitCount == 0; i++) yield return null;
+            Assert.That(target.HitCount, Is.EqualTo(1));
+            UiEvidenceCapture.Save("Reach/Contact.png");
+            yield return WaitForAttackEnd();
+            Teleport(target.transform.position + Vector3.back * 1.19f);
+            yield return Frames(3);
+            yield return ClickHeavy();
+            yield return WaitForAttackEnd();
+            Assert.That(HorizontalDistance(player.position, target.transform.position), Is.EqualTo(1.12f).Within(0.006f));
+            Assert.That(target.HitCount, Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator KatanaEnemyStepLocksDirectionAndRestoresSpawn()
+        {
+            var enemy = EnemyAttack;
+            var spawn = enemy.transform.position;
+            enemy.enabled = true;
+            Teleport(spawn + Vector3.back * 2.77f);
+            yield return WaitForEnemyPhase(AttackPhase.Windup);
+            var rotation = enemy.transform.rotation;
+            Assert.That(enemy.transform.position, Is.EqualTo(spawn));
+            yield return WaitForEnemyPhase(AttackPhase.Active);
+            yield return Frames(2);
+            Assert.That(HorizontalDistance(spawn, enemy.transform.position), Is.EqualTo(0.36f).Within(0.005f));
+            Assert.That(PlayerReceiver.HitCount, Is.EqualTo(1));
+            yield return WaitForEnemyEnd();
+            yield return WaitForEnemyPhase(AttackPhase.Windup);
+            Teleport(player.position + Vector3.right * 2.1f);
+            yield return WaitForEnemyPhase(AttackPhase.Recovery);
+            Assert.That(Quaternion.Angle(enemy.transform.rotation, rotation), Is.LessThan(0.1f));
+            yield return WaitForEnemyEnd();
+            Assert.That(PlayerReceiver.HitCount, Is.EqualTo(1));
+            enemy.GetComponent<ActorHealth>().ResetForEncounter();
+            Assert.That(enemy.transform.position, Is.EqualTo(spawn));
+        }
+
+        [UnityTest]
         public IEnumerator KatanaFourStepsUseActiveTimeAtThreeFrameRates()
         {
-            var distances = new[] { 0.25f, 0.2f, 0.4f, 0.5f };
-            var costs = new[] { 10, 20, 34, 54 };
+            var distances = new[] { 0.5f, 0.42f, 0.64f, 0.8f };
+            var costs = new[] { 8, 8, 11, 15 };
             foreach (var fps in new[] { 30, 60, 120 })
             {
                 Time.captureDeltaTime = 1f / fps;
@@ -25,9 +78,11 @@ namespace UnityARPG.Tests
                 for (var index = 0; index < 4; index++)
                 {
                     var start = player.position;
+                    // 自然收招与下一次点按之间可以回体，单次费用只比较本次输入前后。
+                    var before = Attack.Stamina.Current;
                     yield return ClickLight();
                     Assert.That(Attack.CurrentAttackIndex, Is.EqualTo(index));
-                    Assert.That(Attack.Stamina.Current, Is.EqualTo(100 - costs[index]).Within(0.01f));
+                    Assert.That(Attack.Stamina.Current, Is.EqualTo(before - costs[index]).Within(0.01f));
                     Assert.That(HorizontalDistance(start, player.position), Is.LessThan(0.001f));
                     duration += Attack.Timing.Duration;
                     yield return WaitForCancelElapsed(Attack.Timing.ActiveEnd);
@@ -39,7 +94,7 @@ namespace UnityARPG.Tests
                 }
                 Assert.That(duration, Is.EqualTo(3).Within(0.0001f));
                 Assert.That(Attack.Combo.NextIndex, Is.Zero);
-                Assert.That(player.position.z, Is.EqualTo(-2.65f).Within(0.005f));
+                Assert.That(player.position.z, Is.EqualTo(-1.64f).Within(0.005f));
             }
         }
 
@@ -73,16 +128,16 @@ namespace UnityARPG.Tests
             yield return Frames(3);
             var start = player.position;
             yield return ClickLight();
-            yield return WaitForCancelElapsed(Attack.Timing.Windup + 0.04f);
+            yield return WaitForCancelElapsed(Attack.Timing.Windup);
             var contact = player.position;
-            Assert.That(contact.z - start.z, Is.InRange(0.05f, 0.19f));
+            Assert.That(contact.z - start.z, Is.InRange(0.15f, 0.35f));
             Assert.That(PlayerReceiver.TryReceiveDamage(10), Is.True);
             yield return Frames(50);
             Assert.That(Attack.IsAttacking || HitReaction.IsStunned, Is.False);
             Assert.That(HorizontalDistance(contact, player.position), Is.LessThan(0.001f));
             yield return ClickHeavy();
             yield return WaitForAttackEnd();
-            Assert.That(HorizontalDistance(contact, player.position), Is.LessThan(0.001f));
+            Assert.That(HorizontalDistance(contact, player.position), Is.EqualTo(0.88f).Within(0.003f));
         }
 
         [UnityTest]

@@ -15,13 +15,15 @@ namespace UnityARPG.Tests
         {
             Teleport(Vector3.zero);
             var center = Target("TargetCenter");
-            center.transform.position = new Vector3(0, 0, 2.6f);
+            center.transform.position = new Vector3(0, 0, 3.17f);
             Target("TargetRight").transform.position = new Vector3(0, 0, -1.4f);
             Physics.SyncTransforms();
             yield return ClickLight();
             yield return WaitForAttackEnd();
             var receiver = center.GetComponent<DamageReceiver>();
             Assert.That(receiver.HitCount, Is.Zero, "此位置应超出第一轻击范围。");
+            Teleport(Vector3.zero);
+            yield return Frames(2);
             Target("TargetLeft").transform.position = new Vector3(1.1f, 0, 1.6f);
             var extra = center.gameObject.AddComponent<BoxCollider>();
             extra.center = Vector3.up;
@@ -47,7 +49,7 @@ namespace UnityARPG.Tests
             Assert.That(sawActive && sawRecovery, Is.True);
             Assert.That(maximumThrust, Is.GreaterThan(0.5f));
             Assert.That(Vector3.Distance(rest, pivot.localPosition), Is.LessThan(0.0001f));
-            Assert.That(HorizontalDistance(position, player.position), Is.LessThan(0.001f));
+            Assert.That(HorizontalDistance(position, player.position), Is.EqualTo(0.88f).Within(0.003f));
             Assert.That(receiver.HitCount, Is.EqualTo(1));
             Assert.That(receiver.TotalDamage, Is.EqualTo(22));
             Assert.That(Target("TargetLeft").GetComponent<DamageReceiver>().HitCount, Is.Zero);
@@ -104,8 +106,8 @@ namespace UnityARPG.Tests
             yield return ClickLight();
             yield return WaitForAttackKind(AttackKind.Light);
             Assert.That(Attack.CurrentAttackIndex, Is.Zero);
-            Assert.That(HorizontalDistance(position, player.position), Is.EqualTo(0.25f).Within(0.001f),
-                "仅首刀踏步，突刺和衔接帧不能额外移动。");
+            Assert.That(HorizontalDistance(position, player.position), Is.EqualTo(1.4f - 1.12f).Within(0.001f),
+                "贴身限位后，突刺和衔接帧都不能继续推进。");
             Assert.That(Vector3.Distance(rest, pivot.localPosition), Is.LessThan(0.0001f));
             SetKeys();
             yield return WaitForAttackEnd();

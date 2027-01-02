@@ -1,8 +1,12 @@
 {
   "schemaVersion": 1,
   "chordWindowMs": null,
+  "bladeExtension": 0.36,
+  "stopGap": 1.12,
   "light1": {
-    "stepDistance": 0.25,
+    "stepDistance": 0.5,
+    "reach": 2.02,
+    "halfWidth": 1.1,
     "impactLevel": 1,
     "activeResistance": 0,
     "postureDamage": 5,
@@ -15,7 +19,9 @@
     "dodgeCancelRecoveryStart": null
   },
   "light2": {
-    "stepDistance": 0.2,
+    "stepDistance": 0.42,
+    "reach": 2.04,
+    "halfWidth": 1.28,
     "impactLevel": 1,
     "activeResistance": 0,
     "postureDamage": 6,
@@ -28,7 +34,9 @@
     "dodgeCancelRecoveryStart": null
   },
   "light3": {
-    "stepDistance": 0.4,
+    "stepDistance": 0.64,
+    "reach": 2.12,
+    "halfWidth": 1.42,
     "impactLevel": 2,
     "activeResistance": 0,
     "postureDamage": 10,
@@ -41,7 +49,9 @@
     "dodgeCancelRecoveryStart": null
   },
   "light4": {
-    "stepDistance": 0.5,
+    "stepDistance": 0.8,
+    "reach": 2.2,
+    "halfWidth": 0.84,
     "impactLevel": 3,
     "activeResistance": 1,
     "postureDamage": 22,
@@ -54,6 +64,9 @@
     "dodgeCancelRecoveryStart": null
   },
   "heavy": {
+    "stepDistance": 0.88,
+    "reach": 2.12,
+    "halfWidth": 0.4,
     "impactLevel": 2,
     "activeResistance": 0,
     "postureDamage": 12,
@@ -75,6 +88,8 @@
     "recovery": 0.32,
     "windupTurnDegrees": 35,
     "stepDistance": 2.1,
+    "reach": 2.25,
+    "halfWidth": 1.25,
     "dodgeCancelEnabled": false
   },
   "breaker": {
@@ -86,7 +101,9 @@
     "active": 0.14,
     "recovery": 0.4,
     "windupTurnDegrees": 20,
-    "stepDistance": 0.35,
+    "stepDistance": 0.56,
+    "reach": 2.12,
+    "halfWidth": 0.94,
     "dodgeCancelEnabled": false
   },
   "drawSlash": {
@@ -98,11 +115,16 @@
     "active": 0.14,
     "recovery": 0.32,
     "windupTurnDegrees": 25,
-    "stepDistance": 0.75,
+    "stepDistance": 0.95,
+    "reach": 2.15,
+    "halfWidth": 1.32,
     "dodgeCancelEnabled": true,
     "dodgeCancelRecoveryStart": 0.6
   },
   "chargedHeavy": {
+    "stepDistance": 1.42,
+    "reach": 2.26,
+    "halfWidth": 0.43,
     "impactLevel": 3,
     "activeResistance": 1,
     "postureDamage": 20,

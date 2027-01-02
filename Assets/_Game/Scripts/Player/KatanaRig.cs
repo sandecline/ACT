@@ -46,11 +46,14 @@ namespace UnityARPG.Player
         private readonly Quaternion headRest;
         private readonly Vector3 hipRest;
         private readonly IaiBladeTrail trail;
+        private readonly Mesh longBlade, longSheath;
+        private readonly KatanaAfterimage echoes;
         public Transform Root => root;
         internal KatanaPose CurrentPose { get; private set; }
         public Transform Grip { get; }
         public Transform Support { get; }
         public Transform Blade { get; }
+        internal float BladeLength { get; }
         public Transform Sheath { get; }
         public bool Docked => Blade.parent == Sheath;
         // 测试和调试可能在下一帧移动后、姿态更新前读取目标，使用角色坐标保持相同采样时刻。
@@ -60,7 +63,7 @@ namespace UnityARPG.Player
         public float GripError => Vector3.Distance(Grip.position, Blade.position);
         public float SupportError => Vector3.Distance(Support.position, SupportPoint);
 
-        public KatanaRig(Transform visual, KatanaRigProfile settings)
+        public KatanaRig(Transform visual, KatanaRigProfile settings, float extension = 0)
         {
             profile = settings;
             root = UnityEngine.Object.Instantiate(profile.actor, visual, false).transform;
@@ -104,13 +107,41 @@ namespace UnityARPG.Player
             var reference = Quaternion.Euler(profile.referenceAngle);
             Grip = Socket(right.End, "RightGrip", profile.referenceGrip, reference);
             Support = Socket(left.End, "LeftGrip", profile.referenceGrip - reference * Vector3.forward * profile.gripSpacing, reference);
-            Sheath = Part(hips, "WaistSaya", profile.scabbard);
+            if (extension > 0 && profile.katana.isReadable && profile.scabbard.isReadable)
+            {
+                longBlade = Extend(profile.katana, 0.112f, extension);
+                longSheath = Extend(profile.scabbard, 0.174f, extension);
+            }
+            Sheath = Part(hips, "WaistSaya", longSheath ? longSheath : profile.scabbard);
             Sheath.SetLocalPositionAndRotation(profile.sheathOffset, Quaternion.Euler(profile.sheathAngle));
-            Blade = Part(Grip, "HandKatana", profile.katana);
+            Blade = Part(Grip, "HandKatana", longBlade ? longBlade : profile.katana);
             var bottle = Resources.Load<Mesh>("HealingFlask");
             if (bottle != null) flask = Part(root, "HealingFlask", bottle);
-            trail = new IaiBladeTrail(Blade, profile.finishes[0], 0.824f);
+            BladeLength = (longBlade ? longBlade : profile.katana).bounds.max.z;
+            trail = new IaiBladeTrail(Blade, profile.finishes[0], BladeLength);
+            echoes = new KatanaAfterimage((SkinnedMeshRenderer)Body);
             Apply(KatanaPose.Guard);
+        }
+
+        // 只拉长刃身与鞘身，保留刀镡、双手握距、鞘口和腰间绑带。原始共享网格保持不变。
+        private static Mesh Extend(Mesh source, float start, float extension)
+        {
+            var mesh = UnityEngine.Object.Instantiate(source);
+            var vertices = mesh.vertices;
+            var end = source.bounds.max.z;
+            for (var i = 0; i < vertices.Length; i++)
+                vertices[i].z += extension * Mathf.InverseLerp(start, end, vertices[i].z);
+            mesh.vertices = vertices;
+            mesh.RecalculateBounds();
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        public void ReleaseMeshes()
+        {
+            echoes.Dispose();
+            if (longBlade) UnityEngine.Object.Destroy(longBlade);
+            if (longSheath) UnityEngine.Object.Destroy(longSheath);
         }
 
         private Transform Socket(Transform parent, string name, Vector3 position, Quaternion rotation)
@@ -188,7 +219,7 @@ namespace UnityARPG.Player
             var wristRotation = orientation * Quaternion.Inverse(socket.localRotation);
             var wrist = contact - wristRotation * Vector3.Scale(arm.End.lossyScale, socket.localPosition);
             // 跨身握住腰间刀柄时，锁骨随手臂前送，避免只靠小臂硬拉。
-            arm.Reach(wrist, 27 * reach);
+            arm.Reach(wrist, Mathf.Max(27 * reach, 18 * Mathf.InverseLerp(0.36f, 0.54f, CurrentPose.hand.z)));
             arm.Solve(wrist, root.rotation * new Vector3(side * 0.68f, -1, -0.3f));
             arm.End.rotation = wristRotation;
         }
@@ -201,13 +232,19 @@ namespace UnityARPG.Player
             leg.End.rotation = rotation;
         }
 
-        internal void SampleTrail(IaiCounter iai, AttackPhase phase)
+        internal void SampleTrail(IaiCounter iai, AttackPhase phase, float progress)
         {
-            if (iai.Active) trail.Sample(iai, phase);
+            if (iai.Active) trail.Sample(iai, phase, progress);
             else trail.Clear();
+            if (iai.Active && iai.Level == 3) echoes.Sample(phase, progress);
+            else echoes.Clear();
         }
 
-        internal void Clear() => trail.Clear();
+        internal void Clear()
+        {
+            trail.Clear();
+            echoes.Clear();
+        }
 
         // 余弦定理确定肘膝位置。目标超过臂长时限制到可达半径，不拉长骨骼。
         private sealed class Limb

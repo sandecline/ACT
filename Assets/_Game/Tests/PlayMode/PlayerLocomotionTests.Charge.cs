@@ -34,7 +34,7 @@ namespace UnityARPG.Tests
                 TestContext.WriteLine($"Auto charge at {fps} simulated steps/s: {duration:F6}s; threshold={Attack.FullChargeDuration:F6}s");
                 yield return ReleaseHeavy();
                 Assert.That(Attack.CurrentKind, Is.EqualTo(AttackKind.ChargedHeavy));
-                Assert.That(Attack.Stamina.Current, Is.EqualTo(48), $"步长 {fps} 应只扣 22 和 30 点。");
+                Assert.That(Attack.Stamina.Current, Is.EqualTo(58), $"步长 {fps} 应只扣 18 和 24 点。");
                 Attack.CancelAttack();
                 yield return Frames(2);
             }
@@ -45,7 +45,7 @@ namespace UnityARPG.Tests
         {
             Teleport(Vector3.zero);
             var center = Target("TargetCenter");
-            center.transform.position = new Vector3(0, 0, 3.2f);
+            center.transform.position = new Vector3(0, 0, 3.85f);
             Target("TargetLeft").transform.position = new Vector3(1.1f, 0, 2);
             Target("TargetRight").transform.position = new Vector3(0, 0, -1.4f);
             var extra = center.gameObject.AddComponent<BoxCollider>();
@@ -58,6 +58,9 @@ namespace UnityARPG.Tests
             yield return ClickHeavy();
             yield return WaitForAttackEnd();
             Assert.That(receiver.HitCount, Is.Zero, "该位置应超过普通重击范围。");
+            Assert.That(player.position.z, Is.EqualTo(0.88f).Within(0.003f));
+            Teleport(Vector3.zero);
+            yield return Frames(2);
             yield return HoldHeavy();
             yield return WaitForChargeNearThreshold();
             Assert.That(receiver.HitCount, Is.Zero);
@@ -78,7 +81,7 @@ namespace UnityARPG.Tests
             Assert.That(Vector3.Distance(rest, pivot.localPosition), Is.LessThan(0.0001f));
             Assert.That(Target("TargetLeft").GetComponent<DamageReceiver>().HitCount, Is.Zero);
             Assert.That(Target("TargetRight").GetComponent<DamageReceiver>().HitCount, Is.Zero);
-            Assert.That(HorizontalDistance(Vector3.zero, player.position), Is.LessThan(0.001f));
+            Assert.That(HorizontalDistance(Vector3.zero, player.position), Is.EqualTo(1.42f).Within(0.003f));
             yield return ReleaseHeavy();
             yield return Frames(60);
             Assert.That(receiver.HitCount, Is.EqualTo(1), "自动攻击完成后松开不得补发第二击。");
@@ -89,9 +92,11 @@ namespace UnityARPG.Tests
         {
             Teleport(new Vector3(0, 0, 3.6f));
             yield return ClickLight();
-            yield return WaitForRecoveryTail();
+            yield return WaitForRecoveryTail(0.2f);
             InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
             yield return Frames(2);
+            Assert.That(Attack.HasPendingChord, Is.True);
+            yield return Frames(8);
             Assert.That(Attack.BufferedAttack, Is.EqualTo(AttackKind.Heavy));
             Assert.That(Attack.ChargeElapsed, Is.Zero);
             for (var frame = 0; frame < 20 && !Attack.IsCharging; frame++)
@@ -236,9 +241,11 @@ namespace UnityARPG.Tests
             Teleport(new Vector3(0, 0, 3.6f));
             yield return ClickLight();
             yield return WaitForRecoveryTail(0.18f);
-            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
+            // 两次按下有交叠但相隔超过收刀容差，后一个轻击才应替换重击。
+            var time = System.Math.Max(InputState.currentTime, mouse.lastUpdateTime) + 0.001;
+            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right), time);
             yield return Frames(2);
-            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right).WithButton(MouseButton.Left));
+            InputSystem.QueueStateEvent(mouse, BothAttacks(), time + 0.15);
             yield return Frames(2);
             Assert.That(Attack.BufferedAttack, Is.EqualTo(AttackKind.Light));
             InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
@@ -305,7 +312,7 @@ namespace UnityARPG.Tests
             if (Attack.HasPendingChord)
             {
                 Assert.That(Attack.IsCharging, Is.False);
-                var deadline = Time.timeAsDouble + Attack.ChordWindowMs / 1000.0;
+                var deadline = Time.timeAsDouble + Attack.CurrentChordWindowMs / 1000.0;
                 while (Attack.HasPendingChord && Time.timeAsDouble < deadline) yield return null;
                 Assert.That(Attack.HasPendingChord, Is.False);
             }

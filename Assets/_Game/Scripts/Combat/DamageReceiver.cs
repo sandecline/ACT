@@ -125,7 +125,7 @@ namespace UnityARPG.Combat
                 return true;
             }
             if (iai != null && (source?.Enemy == null || source.Enemy.CanIaiCounter)
-                && iai.TryCounter(time, origin, transform.position))
+                && attacks.TryIaiCounter(time, origin))
             {
                 result = DefenseResult.Countered;
                 return true;

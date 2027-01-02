@@ -16,10 +16,11 @@ namespace UnityARPG.Tests
             var profile = Resources.Load<KatanaRigProfile>(KatanaRigProfile.Resource);
             if (!profile || !profile.actor) Assert.Ignore("本机缺少 G4a 试用角色或 G4b 配置。");
             var stage = new GameObject("G4b");
+            KatanaRig rig = null;
             stage.transform.position = new Vector3(60, 0, 40);
             try
             {
-                var rig = new KatanaRig(stage.transform, profile);
+                rig = new KatanaRig(stage.transform, profile);
                 var camera = new GameObject("Pose camera").AddComponent<Camera>();
                 camera.transform.SetParent(stage.transform, false);
                 camera.orthographic = true;
@@ -36,7 +37,8 @@ namespace UnityARPG.Tests
                 yield return null;
                 using var view = new UiEvidenceCapture.View(960, 800, camera);
                 Assert.That(rig.Root.GetComponentsInChildren<SkinnedMeshRenderer>().Count(s => s.enabled), Is.EqualTo(1));
-                Assert.That(rig.Root.GetComponentsInChildren<MeshRenderer>().Length, Is.EqualTo(2));
+                var solid = rig.Root.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).ToArray();
+                Assert.That(solid.Select(r => r.transform), Is.EquivalentTo(new[] { rig.Blade, rig.Sheath }));
                 Assert.That(rig.Root.GetComponentInChildren<Collider>(), Is.Null);
                 foreach (var ready in new[] { false, true, false })
                 {
@@ -64,7 +66,11 @@ namespace UnityARPG.Tests
                     }
                 }
             }
-            finally { Object.Destroy(stage); }
+            finally
+            {
+                rig?.ReleaseMeshes();
+                Object.Destroy(stage);
+            }
         }
     }
 }

@@ -12,6 +12,7 @@ namespace UnityARPG.Enemy
         internal float Damage { get; }
         internal Vector3 HitCenter { get; }
         internal Vector3 HitHalfExtents { get; }
+        internal float StepDistance { get; }
 
         internal BossStrikeConfig(JToken token, bool returning, float? defaultWindup = null)
             : this(token, defaultWindup ?? (returning ? 0.32f : 0.55f), returning ? 0.14f : 0.12f,
@@ -24,7 +25,7 @@ namespace UnityARPG.Enemy
             if (token != null && token.Type is not (JTokenType.Null or JTokenType.Object))
                 throw new JsonException($"{token.Path} 应为对象或 null。");
             var fields = token as JObject ?? new JObject();
-            CheckFields(fields, "damage", "windup", "active", "recovery", "hitCenter", "hitHalfExtents");
+            CheckFields(fields, "damage", "windup", "active", "recovery", "stepDistance", "hitCenter", "hitHalfExtents");
             windup = ReadSeconds(fields["windup"], 0.01f) ?? windup;
             active = ReadSeconds(fields["active"], 0.01f) ?? active;
             recovery = ReadSeconds(fields["recovery"], 0.01f) ?? recovery;
@@ -32,6 +33,7 @@ namespace UnityARPG.Enemy
             if (Timing.Duration + 0.01f == Timing.Duration)
                 throw new JsonException($"{token?.Path ?? "bossCombo"} 单段总时长超出计时精度。");
             Damage = ReadNumber(fields["damage"], 0) ?? damage;
+            StepDistance = ReadNumber(fields["stepDistance"], 0, 1.5f) ?? 0;
             HitCenter = EnemyAttackConfig.ReadVector(fields["hitCenter"], -float.MaxValue) ?? center;
             HitHalfExtents = EnemyAttackConfig.ReadVector(fields["hitHalfExtents"], 0.01f) ?? halfExtents;
         }

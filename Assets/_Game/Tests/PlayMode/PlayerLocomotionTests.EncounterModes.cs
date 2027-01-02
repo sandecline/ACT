@@ -39,6 +39,43 @@ namespace UnityARPG.Tests
         }
 
         [UnityTest]
+        public IEnumerator EncounterModesNormalIaiRecordsCounterAndActualLethalDamage()
+        {
+            using var file = new AttackConfigFile();
+            file.UseForReloads();
+            file.WriteGroup("{}", "{}", @"{""bossTactics"":{""normal"":{""health"":15}}}");
+            yield return TogglePause();
+            yield return ReturnToModes("ReturnMainMenu");
+            var main = Object.FindFirstObjectByType<MainMenuController>();
+            yield return UiClick(main.transform, "OpenChallenge");
+            yield return UiClick(main.transform, "ChallengeNormal");
+            yield return AwaitNewCombat();
+
+            // 警戒圈外空挥收刀，接战后只用普通识破取胜，区分化解、命中和实际扣血。
+            yield return ClickLight();
+            yield return WaitForAttackEnd();
+            yield return PressTechnique();
+            yield return WaitForSheathed();
+            Assert.That(Attack.Spirit.Current, Is.Zero);
+            Teleport(new Vector3(0, 0, 3.35f));
+            yield return WaitForEnemyPhase(AttackPhase.Windup);
+            var enemy = EnemyAttack;
+            for (var i = 0; i < 150 && enemy.Elapsed < enemy.Timing.Windup - 0.09f; i++) yield return null;
+            yield return TapIai();
+            var stats = Attack.Exchange.Statistics;
+            for (var i = 0; i < 60 && !stats.Complete; i++) yield return null;
+            var record = stats.Record;
+            Assert.That(record.outcome, Is.EqualTo("Victory"));
+            var normal = record.attacks.Find(move => move.move == "IaiNormal");
+            Assert.That(normal, Is.Not.Null);
+            Assert.That((normal.uses, normal.counters, normal.hits), Is.EqualTo((1, 1, 1)));
+            Assert.That(normal.damage, Is.EqualTo(15));
+            Assert.That(record.damageTaken, Is.Zero);
+            Assert.That(record.spiritGained, Is.EqualTo(50));
+            Assert.That(record.spiritSpent, Is.Zero);
+        }
+
+        [UnityTest]
         public IEnumerator EncounterModesSameFrameLethalExchangeCountsBothHitsOnce()
         {
             using var file = new AttackConfigFile();

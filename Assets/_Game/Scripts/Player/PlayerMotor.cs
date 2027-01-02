@@ -81,7 +81,9 @@ namespace UnityARPG.Player
             var stance = attacks != null ? attacks.Stance : null;
             var healing = attacks != null && attacks.Healing.Active;
             var sheathed = stance != null && stance.Active;
-            var canMove = input.IsGameplayActive && !executing && !attacking && !stunned && !dodging && (!sheathed || stance.Ready);
+            // 已按下连段首键、仍等收刀组合时，不能在两刀间插入跑步或额外回体。
+            var waiting = attacks != null && attacks.SheatheInput && attacks.HasPendingChord;
+            var canMove = input.IsGameplayActive && !executing && !attacking && !waiting && !stunned && !dodging && (!sheathed || stance.Ready);
             var movement = canMove ? input.Move : Vector2.zero;
             var direction = GetMoveDirection(movement);
             var wantsSprint = input.SprintHeld && input.Move.sqrMagnitude > 0.0001f;
@@ -112,7 +114,7 @@ namespace UnityARPG.Player
                     Quaternion.LookRotation(attacks.Execution.Direction), 540 * deltaTime);
             var horizontal = executing ? attacks.Execution.Step()
                 : dodging ? dodge.FrameDisplacement
-                : canStep ? transform.forward * attacks.ForwardStep
+                : canStep ? transform.forward * LimitAttackStep(attacks.ForwardStep)
                 : (previousVelocity + planarVelocity) * (0.5f * deltaTime);
             if (hitReaction != null) horizontal += hitReaction.ConsumePush(deltaTime);
             var displacement = horizontal
@@ -137,6 +139,25 @@ namespace UnityARPG.Player
             windupOrigin = transform.rotation;
             windupTarget = targetLock != null ? targetLock.CurrentTarget : null;
             windupLimit = limit;
+        }
+
+        // 只限制正前方的活目标，不吸附侧面的对手。墙体和最终碰撞仍交给 CharacterController。
+        private float LimitAttackStep(float distance)
+        {
+            if (distance <= 0 || attacks.Iai.Active) return distance;
+            var gap = attacks.Snapshot.Attacks.StopGap;
+            if (gap <= 0) return distance;
+            var targets = LockableTarget.ActiveTargets;
+            for (var i = 0; i < targets.Count; i++)
+            {
+                var target = targets[i];
+                if (!target || !target.IsValid || target.gameObject.scene != gameObject.scene) continue;
+                var offset = target.transform.position - transform.position;
+                if (Mathf.Abs(offset.y) > 1.3f || Mathf.Abs(Vector3.Dot(offset, transform.right)) > 0.75f) continue;
+                var depth = Vector3.Dot(offset, transform.forward);
+                if (depth > 0) distance = Mathf.Min(distance, Mathf.Max(0, depth - gap));
+            }
+            return distance;
         }
 
         private void CorrectWindupFacing(float step)
