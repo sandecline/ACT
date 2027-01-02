@@ -586,3 +586,35 @@ FirstDeliveryValidation.Sustained、Verify-CombatConfig.ps1 与 New-FrameChart.p
 ## 2026-12-31 C11g 主菜单出招说明与最终目录核对
 
 [CombatHelpLayout](../Assets/_Game/Scripts/UI/CombatHelpLayout.cs) 保留原有 11 行绑定，新增纳刀、居合、派生及处决说明，底部同时显示实际轻重击组合与续势提示。MainMenuController 在改键后更新文本。完成长按键名与 1440p 挑战结算检查。Windows 重新构建并在两种外观下通过 140 + 104 条，另 32 条单独测量。[实际记录与版本范围](TestRecords.md#c11g-操作说明与试玩包)。试玩副本与运行文件一致，旧构建保留。
+
+## 2026-12-31 C12a–C12c 收刀、近战读招与受击反馈
+
+复现三种收刀失败。AttackChordResolver 和 PlayerAttackController 接入原轻击长按补重击及提前排队，FightingSpirit.json 分离收刀容差与收招后窗口。维持完整战意和体力费用。HUD 显示排队、费用与拔刀选择。DuelFraming 和 EnemyWindupView 调整近身视野与剑锋蓄力。CombatFeedback、刀势采样和受击红边按实际接触、扣血和动作阶段驱动。
+
+复测修正闪色过亮、刀势停得太早、无整格时误拦轻击缓存的问题。[最终合测与独立版记录](TestRecords.md#c12-收刀与近身反馈)包含 185 项 PlayMode 以及骨架和灰盒 Windows 验证。[C12c 试玩版](../Builds/Windows/Playtest-Combat-C12c-20261231-151639-236/UnityARPG.exe)保留原 7 份配置结构。等待实体键鼠、镜头舒适度、命中力度与听感反馈。
+
+## 2027-01-02 C13 太刀与首领进攻距离
+
+- 在 [PlayerAttack.json](../Assets/StreamingAssets/Config/PlayerAttack.json) 和 [EnemyAttack.json](../Assets/StreamingAssets/Config/EnemyAttack.json) 分开配置双方武器加长量、攻击范围、每招步幅和近身间距。调整 `KatanaMotion`、`BossRig` 和握剑姿态，放大引刀、转体与收势。
+- 玩家由 `PlayerAttackController` 计算每帧步幅，`PlayerMotor` 统一移动。敌人在 `EnemyAttackController` 内按起手方向调用 `BossMotor`，保留既有特殊位移。修正临界命中时刀锋甩过头的问题，调整 `DuelFraming` 并补上 Windows 举剑取景检查。
+- [验证记录](TestRecords.md#c13-双方攻击距离与跟步)包含首轮问题、202 项合测、Windows 双外观复测和文件校验。已整理[本地试玩版](../Builds/Windows/Playtest-Combat-C13c-20270102-003709-075/UnityARPG.exe)。下一步由玩家对照近身、刀尖、侧移三个位置试打，确认跟步是否过大、挥刀是否清晰。
+
+## 2027-01-02 C14 零战意收刀与两种居合
+
+- C14a 在 KatanaStance、AttackChordResolver、PlayerAttackController、IaiCounter 和 FightingSpirit 中接入零战意收刀、普通识破回充及按阶扣费。修正组合输入等待期间回体，战绩分开记录普通与三阶招式。
+- C14b 在武士骨架和 HUD 接入一闪、断月、无痕。按渲染时刻采样刀尖，断开翻腕时的刀光。无痕改为复用两个蒙皮姿态，修复离屏画面缺少残影和新网格包围盒问题。保留[逐帧预览](Evidence/Combat-C14c-Final-2027-01-02-Editor/Iai/index.html)。
+- C14c [最终合测 208/208](Evidence/Combat-C14c-Final-2027-01-02.xml)，[Windows 双外观对照](TestRecords.md#c14-零战意收刀与居合)和[试玩文件核对](../Builds/Windows/Playtest-Combat-C14c-20270102-024723-123/UnityARPG.exe)完成。未更改项目版本、包或正式造型。输入手感、时长和威力待人工验证。
+
+同一 C14c 构建完成[三分钟运行复测](TestRecords.md#c14c-三分钟运行复测)，本机 1080p 平均 59.90 FPS，保留逐帧数据。确认慢放页在本机浏览器加载，首次播放从出手开始。
+
+## 2027-01-02 C15 体力、四段轻击与命中反馈
+
+- C15a 调整 Player.json、EnemyAttack.json，四刀共耗 42 点体力，闪避 16 点，前方剑招延长 0.12 米。保留原收刀手势和敌方起手节奏。
+- C15b 修改 KatanaMotion、KatanaCombatPoses 和 PlayerAttackPresentation，分开四刀的引刀、重心和收势。增加刀身轨迹与当前刀次，实扣后转金。
+- C15c 在 CombatFeedback、CombatSounds、TargetHitFeedback 和 BossRig 中调整接触反馈。修正着色器保留字，复核按次消费、处决跨帧提交与第四刀举刀角度。见[合测与复测](TestRecords.md#c15-四刀读段与命中反馈)、[实机慢放](Evidence/Combat-C15c-Check-2027-01-02-Editor/Light/index.html)及[本地试玩](../Builds/Windows/Playtest-Combat-C15c-20270102-141306-366/UnityARPG.exe)。体力余量、真实听感、动作力度和自然对战节奏待体验。
+
+## 2027-01-02 C16 界面与动画
+
+- C16a 在 MenuResources 装配 MenuTheme，使用 MoonlitPass 和 WindLeaves 绘制月下山景、武士、飘叶和刀光。MenuReveal、MenuFocus 处理文字入场、选中、按下和悬停。训练、战绩、帮助、改键、设置、暂停和结算沿用原输入与数据。
+- C16b 用 InkSurface 统一边角与渐变，HudMeters 在 CombatHudController 写入实值后显示损失残影，切换目标时清除。LightSequenceView 放大当前刀次，锁定框短暂收拢。保留战斗数值和动作时序。
+- C16c 补全远景渲染检查，修正暂停设置按钮命中与收刀期间改键提示。见[专项检查与 Windows 验证](TestRecords.md#c16-界面与动画)。[独立试玩目录](../Builds/Windows/Playtest-Combat-C16c-20270102-205136-740/)已生成，实体输入、动效强度和长时间观察仍待本人验收。

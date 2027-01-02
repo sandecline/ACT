@@ -1,6 +1,6 @@
 # 当前工程结构
 
-2026-12-30 更新到 C11d。主菜单 MainMenu 和练习场 CombatSandbox 共用场景流程。当前实现见[模块关系](#战斗模块关系)、[太刀动作转换](#太刀动作转换)和[命中与结算](#命中与结算)。调参见[战斗模块边界](CombatDesign.md#模块边界)，当前交付范围见[续做检查点](ProjectOverview.md#续做检查点)。下文按交付阶段保留各版本记录，早期流程图仅对应当时版本。
+2027-01-02 更新到 C15c。主菜单 MainMenu 和练习场 CombatSandbox 共用场景流程。当前实现见[模块关系](#战斗模块关系)、[太刀动作转换](#太刀动作转换)和[命中与结算](#命中与结算)。调参见[战斗模块边界](CombatDesign.md#模块边界)，当前交付范围见[续做检查点](ProjectOverview.md#续做检查点)。下文按交付阶段保留各版本记录，早期流程图仅对应当时版本。
 
 | 功能 | 接入时的核对入口，具体结果见各段记录 |
 |---|---|
@@ -539,13 +539,14 @@ TechniqueWindow 使用对局时钟，只有闪避自然结束或成功弹反才�
 
 ## 纳刀与拔刀斩
 
-KatanaStance 分开维护排队、准备、待发。普通轻击达到攻击缓存区间后，至少一格战意可由 TechniqueWindow 开放组合。排队时保持完整轻击，受击、闪避、防御或暂停丢弃排队。轻击自然结束时先按通用规则开启续势，再进入纳刀，收招后新按组合也可进入。第四刀没有下一段，仍有同样的纳刀窗口。
+KatanaStance 分开维护排队、准备、待发。普通轻击中可提前输入，收招后另留 0.6 秒。入姿只检查体力，允许零战意和空挥。排队时保持完整轻击，受击、闪避、防御或暂停丢弃排队。轻击自然结束时先按通用规则开启续势，再进入纳刀，收招后新按组合也可进入。第四刀没有下一段，仍有同样的纳刀窗口。
 
-准备与维持均用对局时间，跨过准备末尾只计算超出部分的维持体力。PlayerMotor 限速且停止奔跑与回体，PlayerAttackController 在准备完成后先判闪避，再处理出刀。拔刀斩独立判定且不再积累战意，恢复后回到持刀姿态。受击打断或失去控制时退出。
+准备与维持均用对局时间，跨过准备末尾只计算超出部分的维持体力。PlayerMotor 限速且停止奔跑与回体，PlayerAttackController 在准备完成后先判闪避，再处理出刀。拔刀斩独立判定，命中按 FightingSpirit.drawSlash 计奖，恢复后回到持刀姿态。受击打断或失去控制时退出。
 
 ## C5e 居合识破
 
-- `PlayerAttackController` 从 `KatanaStance.Ready` 接收新的重击按下。确认招式可用后，`IaiCounter.Begin` 通过 `FightingSpirit.TrySpendAll` 锁存整格等级与总点数。未发动不扣，发动后清除连段，取消不退费。每次启动读取该局 `IaiConfig` 的一阶、二阶或三阶时序。
+- C14 起，`PlayerAttackController.UpdateStance` 在 `KatanaStance.Ready` 接收新重击，`IaiCounter.Prepare` 记录按下时刻并立即开放普通识破。接触时 `TryIaiCounter` 确认普通出手并奖励战意。短按松开不刷新窗口，提前结束普通等待时用 `StartOffset` 保留已走过的前摇时间。
+- 首窗结束且有整格时，`ShouldRelease` 根据持有格数和三个阈值限制可用阶数。蓄势中不保护，松键才由 `Begin` 调用 `FightingSpirit.TrySpendLevels` 扣除所选整格并开释放窗口。普通失误跳过斩击采集，蓄势失误按配置比例结算。统计分为 `IaiNormal`、`Iai1`、`Iai2`、`Iai3`，每种分别计出招、识破、命中和实际扣血。
 - 识破窗结束不晚于前摇结束。敌人推进攻击后，`MeleeExchange.ResolveIaiWindow` 对窗内的生效时刻先采样一次。通过 `DamageReceiver` 识破后，`PlayerMotor` 才用实际方向、距离及生效段重叠比例向前踏步。同帧不重复采集这次来击，其他交锋保留在 LateUpdate 按接触时间结算。
 - 保护仅从成功接触开始，受保护的后续近战命中被消费。识破和反击命中分开处理，`IaiSlash` 沿用真实判定盒、遮挡和单招去重。敌招的 `canIaiCounter` 只控制能否触发识破。
 - `PlayerAttackPresentation` 采样 IaiFlash、IaiCross、IaiTrace，`IaiBladeTrail` 复用三条 LineRenderer，在世界坐标记录最近的刀路，收招消退，中断清空。HUD 只读招式与结果，战斗逻辑不查询动画事件。
@@ -583,7 +584,7 @@ KatanaStance 分开维护排队、准备、待发。普通轻击达到攻击缓�
 | 死亡页、卸载或无暂停菜单 | 死亡页继续拦截战斗输入。转场和重载不另开暂停页。无页面接管时沿用禁用动作、清理战斗状态和点击捕获。 |
 | 重新获得焦点 | 仅允许重新接收捕获操作。页面等 Click、Submit、Cancel 全部释放，跨过释放帧后才接受新操作。手动继续才恢复原倍率和战斗捕获。 |
 
-`PrepareForMenuPause` 清空轻重击候选、攻击与闪避缓存、排队纳刀和派生请求，放下格挡并取消尚在蓄力的突刺。已发动的轻重击、收刀与居合、喝药、闪避、受击硬直以及敌人动作保留原进度。连段和已取得的派生窗口保留原游戏时间截止点，继续不续期。命中记录不重置。死亡、组件禁用仍是独立中断。
+`PrepareForMenuPause` 清空轻重击候选、攻击与闪避缓存、排队纳刀和派生请求，放下格挡并取消尚在蓄力的突刺。普通识破等待或居合蓄势中暂停会撤销这次按键，保留已收刀状态，继续后须重新按键。已发动的轻重击、收刀与居合、喝药、闪避、受击硬直以及敌人动作保留原进度。连段和已取得的派生窗口保留原游戏时间截止点，继续不续期。命中记录不重置。死亡、组件禁用仍是独立中断。
 
 恢复控制时读取运行时绑定的 ButtonControl，按动作等待按住的控件松开，包含移动组合轴和改键。释放帧也不产生动作，并忽略首次鼠标增量。角色位移和战斗结算仍由原组件提交。
 
@@ -722,6 +723,8 @@ stateDiagram-v2
     state "闪避" as Dodge
     state "纳刀准备" as Enter
     state "已收刀" as Ready
+    state "普通识破等待" as IaiWait
+    state "居合蓄势" as IaiCharge
     state "处决" as Execute
     state "喝药" as Heal
     [*] --> Free
@@ -733,10 +736,18 @@ stateDiagram-v2
     Recovery --> Windup: 可用的缓存攻击
     Recovery --> Charge: 缓存重击仍按住
     Recovery --> Free: 收招完成
-    Free --> Enter: 轻击后组合输入且至少一格战意
+    Free --> Enter: 轻击后组合输入且体力足够
     Recovery --> Enter: 轻击收招完成且纳刀已排队
     Enter --> Ready: 准备完成
-    Ready --> Windup: 新轻击拔刀或新重击居合
+    Ready --> Windup: 新轻击拔刀
+    Ready --> IaiWait: 新重击按下
+    IaiWait --> Windup: 已识破、松开或无整格且窗口结束
+    IaiWait --> IaiCharge: 首窗结束仍按住且有整格
+    IaiCharge --> Windup: 松开，蓄成才按阶扣费并开释放窗口
+    IaiWait --> Dodge: 合法闪避
+    IaiCharge --> Dodge: 合法闪避
+    IaiWait --> Free: 体力耗尽
+    IaiCharge --> Free: 体力耗尽
     Ready --> Free: 无法维持体力
     Free --> Guard: 按下防御
     Recovery --> Guard: 合法取消
@@ -799,3 +810,40 @@ flowchart TD
 [CombatHelpLayout](../Assets/_Game/Scripts/UI/CombatHelpLayout.cs) 在 MainMenuController 初始化时扩展原有帮助页，使用菜单已有字体与字号层次，无需修改场景资产。绑定列表和组合提示均读取当前 InputActionAsset 副本，行动名说明不依赖某个物理按键。按键更改或布局刷新后从统一入口重建文本。
 
 [Prepare-Playtest.ps1](../Tools/Prepare-Playtest.ps1) 接收骨架版验证目录，核对构建标识、验证结果与主程序、运行库、配置文件摘要后生成独立目录。排除 Unity 标记的调试目录，附带试玩说明和灰盒入口。仅准备本机文件，不执行分发。
+
+## C12 收刀容错与命中表现
+
+- [PlayerAttackController](../Assets/_Game/Scripts/Combat/PlayerAttackController.cs) 在普通轻击中开放输入，完整收招后再留 `sheatheWindow` 秒。连段和闪避仍使用原有截止点。[AttackChordResolver](../Assets/_Game/Scripts/Combat/AttackChordResolver.cs) 按事件时刻检查新按键的交叠，另识别一直按着本刀轻击再补重击的手势。对比轻击时刻和改键版本，避免沿用旧按压。无完整战意且本刀已过命中段时，单键仍可立即提交。
+- [KatanaStance](../Assets/_Game/Scripts/Combat/KatanaStance.cs) 保存排队状态，C14 起移除整格门槛，体力不足通知 HUD。闪避、受击、暂停等中断清除排队意图。主菜单和 [CombatHudController](../Assets/_Game/Scripts/UI/CombatHudController.cs) 按实际绑定显示收刀、拔刀和居合。
+- [MeleeHitCollector](../Assets/_Game/Scripts/Combat/MeleeHitCollector.cs) 在已接纳的接触上记录本次目标，再触发 Resolved。[CombatFeedback](../Assets/_Game/Scripts/Combat/CombatFeedback.cs) 结合冲击等级、实际扣血和防御结果，复用火花和音源。处决与摔击走原有 InteractionLanded。破势优先保留，同帧多目标共用一组火花。屏幕边缘由 [DamageVignette](../Assets/_Game/Scripts/UI/DamageVignette.cs) 根据生命下降淡入后衰减，重置或回血时清除。
+- [PlayerAttackPresentation](../Assets/_Game/Scripts/Combat/PlayerAttackPresentation.cs) 提前采样挥刀前半段，使普通刀势在生效点接近目标。在同招生效段内按力度停留约 38 或 58 毫秒，不改对局时钟。拔刀和居合维持各自的采样。近战冲击仅在 Cinemachine 采样时施加，随后恢复跟踪基准。
+- [DuelFraming](../Assets/_Game/Scripts/Camera/DuelFraming.cs) 根据与中央对手的距离和朝向平滑切换近身构图，训练和挑战共用。[EnemyWindupView](../Assets/_Game/Scripts/Enemy/EnemyWindupView.cs) 在骨架或灰盒姿态采样后沿剑锋绘制蓄力和约 85 毫秒的实际轨迹。投技跟随伸手位置，地面爆发沿用原有范围提示。颜色和音效不参与判定。
+
+## C13 双方的攻击距离和踏步
+
+- [PlayerAttackConfig](../Assets/_Game/Scripts/Combat/PlayerAttackConfig.cs) 在开局快照中解析武器加长量、停步间距和逐招步长、前端、半宽。`ResolveVolume` 保留招式资产的近端与高度，优先取显式前端，缺省时使用资产远端加刀长。判定和选中角色时的 Gizmos 共用这份数据。实际攻击仍由 [MeleeHitCollector](../Assets/_Game/Scripts/Combat/MeleeHitCollector.cs) 按生效时间、判定盒和遮挡收集接触。
+- [PlayerAttackController](../Assets/_Game/Scripts/Combat/PlayerAttackController.cs) 计算前后两帧累计踏步进度之差。轻击与突刺在前摇后段启动，生效段的 60% 处走完。追风斩用完整生效段，居合沿用自己的追击。仅 [PlayerMotor](../Assets/_Game/Scripts/Player/PlayerMotor.cs) 提交角色位移，依据前方活目标、地面与碰撞缩短步幅，不记录欠下的距离。
+- [EnemyAttackController](../Assets/_Game/Scripts/Enemy/EnemyAttackController.cs) 在起手时记录方向和本次步长上限，按对手当前纵向间距进一步限位。普通出刀在前摇的后 39% 前送，沉锋在后 22% 前送。首领复用接近用的 `BossMotor`，练习单击独立持有同类移动器。已有突进或双人对位的招式不叠加这段位移。
+- 太刀和鞘只修改运行时网格副本，骑士剑在独立握点下延长。骨架按出刀时机调整躯干、脚步和挥刀，灰盒 Animator 按实际阶段采样。近身镜头给高举的长剑留空间，抓投、处决与终局保留专用构图。参数和口径见[分招距离表](CombatDesign.md#c13-攻击范围与脚步)。
+
+## C14 两种居合的动作表现
+
+- [IaiCounter](../Assets/_Game/Scripts/Combat/IaiCounter.cs) 持有本次输入的时间、蓄势进度、选定阶数和识破结果。配置由 [FightingSpirit.json](../Assets/StreamingAssets/Config/FightingSpirit.json) 提供，首窗和释放窗均不能超过前摇，三个蓄势阈值严格递增。兼容旧配置的 `remainderBonus` 字段，当前结算不读取该倍率。动作转换见[太刀动作转换](#太刀动作转换)。
+- [PlayerMotor](../Assets/_Game/Scripts/Player/PlayerMotor.cs) 在单键等待收刀组合确认期间暂停步行和自然回体。识破后只通过现有运动入口按累计进度之差推进，三阶用前快后慢的曲线。灰盒和骨架共用判定、运动和耗费。
+- [KatanaMotion](../Assets/_Game/Scripts/Player/KatanaMotion.cs) 按蓄势进度调整下压与扭身，用刀刃过身前的中间姿势固定出刀方向。二阶翻腕时 [IaiBladeTrail](../Assets/_Game/Scripts/Combat/IaiBladeTrail.cs) 分别保留去程与回程。三阶在后摇对齐鞘口，回到持刀时不开放新的收刀窗口。
+- [KatanaAfterimage](../Assets/_Game/Scripts/Player/KatanaAfterimage.cs) 在三阶生效初段和进度达到 42% 时各烘焙一次全身蒙皮。两个网格复用，重算包围盒后保持采样世界位置与朝向，使用 [IaiEcho](../Assets/_Game/Resources/IaiEcho.shader) 在 0.28 秒内淡出。没有受击组件，中断和切换外观会清理。主角资源仍使用现有验证模型。
+
+## C15 轻击与命中表现
+
+- [Player.json](../Assets/StreamingAssets/Config/Player.json) 与 [EnemyAttack.json](../Assets/StreamingAssets/Config/EnemyAttack.json) 为本次平衡修改入口。仍按局读取，保持原有缺字段和回退策略。武器加长量驱动现有骨架和灰盒尺寸，正面判定中心与半深各增加 0.06 米，后缘保持原位。
+- [KatanaMotion](../Assets/_Game/Scripts/Player/KatanaMotion.cs) 表现斜斩和横扫，[KatanaCombatPoses](../Assets/_Game/Scripts/Player/KatanaCombatPoses.cs) 表现上撩和重劈。使用前摇末段开始过刃，后摇先定势再恢复。根节点继续由 PlayerMotor 驱动。骨架版 [LightBladeTrail](../Assets/_Game/Scripts/Combat/LightBladeTrail.cs) 用刀身和刀尖的历史位置生成透明短弧，复用一个网格，按出招编号截断。
+- [LightSequenceView](../Assets/_Game/Scripts/UI/LightSequenceView.cs) 使用 CurrentAttackIndex 和实际出招状态显示当前段，独立于 ComboContext 的下一段与续势时限。UI 从 CombatFeedback 读取本刀是否有实际伤害。闪避、中断或收招后不保留段数。
+- [CombatFeedback](../Assets/_Game/Scripts/Combat/CombatFeedback.cs) 订阅命中结算。首个实际扣血目标触发本刀的姿势停留，后续目标不续期。轻击按生效进度重映射，默认一、二段目标停留约 56 毫秒，三段约 78 毫秒，四段约 95 毫秒，晚接触会缩短，生效段结束即退出。保持攻击时钟与取消点。格挡和破势仍有独立反馈。
+- [CombatStroke](../Assets/_Game/Resources/CombatStroke.shader) 供轻击轨迹与接触亮线共用。命中方向决定切口角度，闪色和首领上身短暂后仰由 TargetHitFeedback 与 BossRig 表现，起手中减轻幅度。CombatSounds 继续使用本地合成的非音乐音效。
+
+## C16 界面与战斗反馈
+
+- 主菜单与暂停控制器先构造动态页面，MenuResources 选取现有中文系统字体，再由 MenuTheme 装配配色、装饰和动画。场景按钮、输入动作、改键和结算放行仍由原控制器管理。装饰图元关闭射线命中。
+- MoonlitPass 在画布重建时用局部固定种子绘制山景和武士。WindLeaves 用独立网格绘制飘叶与刀光。InkSurface 为原 Image 生成边角、渐变和细线。没有更换场景资源或新增贴图、插件。
+- MenuFocus 根据选择、指针与按下状态调整字色、位移和菱形标记。MenuReveal 只移动标题并展开横线，结算页等待原 CanvasGroup 开始显现。两者使用不受暂停影响的时间，标题和标签移动时可交互矩形保持静止。
+- CombatHudController 在 LateUpdate 写入实值，随后 HudMeters 读取填充比例。生命与架势减少时，独立浅色层停留 0.10 秒，再用 0.32 秒追上实值。切换目标、面板隐藏或回复时移除旧残影。锁定框、按键提示、LightSequenceView 刀次标记随战斗时间更新，未接入任何伤害或输入判定。

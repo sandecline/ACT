@@ -2302,3 +2302,75 @@ Windows64 开发版 [骨架](Evidence/Combat-C10c-1ea72da807dc4b3cbb379134ab1048
 - [Windows64 开发版构建](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Combat-C11g-BuildResult.json) GUID 为 `8274a8e634c547d6a277ba7b3b76a734`。0 错误，1 条未关联 Unity Dashboard 项目 ID 警告。[默认外观](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/PlayerRun.json)及[灰盒](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014648-396/PlayerRun.json)主流程各 140 条，[骨架重启](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Relaunch.json)及[灰盒重启](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014648-396/Relaunch.json)各 104 条，[直道与输入](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Movement.json)另 32 条，全部通过。两套报告中的[7 项动作及 3 项首领取样](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014648-396/FileChecks.json)一致。七份配置已还原。[独立版操作说明](Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Controls.png)中的 J 为跨进程改键测试，默认药键仍为 R。
 - [最新试玩目录](../Builds/Windows/Playtest-Combat-C11g-20261231-014719-050/UnityARPG.exe)基于以上已运行的构建。逐个比对原构建的 362 个运行文件与演示副本，SHA-256 一致，另附[中文说明](../Builds/Windows/Playtest-Combat-C11g-20261231-014719-050/试玩说明.txt)和灰盒启动脚本。目录共 364 个文件。检查两个脚本中的启动参数。真实双击、外接显示器、键鼠与声音仍待用户验收。
 - [三分钟连续战斗报告](#三分钟连续战斗)对应 C11f 构建。本版复核了菜单与跨进程流程，未重复三分钟采样。
+
+## C12 收刀与近身反馈
+
+2026-12-31，Unity 6000.3.24f1，Windows 64 位开发版。用户试玩旧版时反馈轻击后经常收刀失败、看不清敌人攻击、受击和命中不够明显。以下为 Input System 注入按键、实际运行时截图与自动化核对，未代替新版本的鼠标实操及听感验收。
+
+| 项目 | 操作与预期 | 实际结果 |
+|---|---|---|
+| 收刀 | 在前摇双按并让本刀凑满一格、按住原轻击再补重击、普通续段过期后重击先按再隔 120 毫秒补轻击。都应只收刀一次 | [旧版复现](Evidence/Combat-C12a-Repro-2026-12-31.xml)三项均失败。[输入合测](Evidence/Combat-C12a-Input-2026-12-31.xml) 103/103。可见[排队](Evidence/Combat-C12c-Verified-2026-12-31-Editor/Readability/Queued.png)、[可收刀](Evidence/Combat-C12c-Verified-2026-12-31-Editor/Readability/Available.png)及[已收刀](Evidence/Combat-C12c-Verified-2026-12-31-Editor/Readability/Ready.png)。截图用首刀奖励 100 的测试配置，正式首刀基础奖励为 10 |
+| 费用与缓存 | 99.5 战意、4 体力分别尝试收刀，拒绝后费用不变。无整格时，后摇先按重击后补轻击应能改接下一刀 | [首次联合复测](Evidence/Combat-C12c-Combined-2026-12-31.xml) 184/185。两次单键被误合并，撤掉重复的按住检测，保留原轻击一直按住的特例。最终费用提示和连击均通过 |
+| 视觉反馈 | 空挥无接触火花、实际命中有火花，敌招蓄力线在收招消失，掉血红边在下一刀前淡出。失焦、切换骨架和死亡时检查复位 | [首次反馈合测](Evidence/Combat-C12b-Feedback-2026-12-31.xml) 117/118，闪色蓝通道过高，校正色值，另调整刀势接触点及火花位置。复测可见[轻击](Evidence/Combat-C12c-Verified-2026-12-31-Editor/Readability/LightHit.png)、[自由视角](Evidence/Combat-C12c-Verified-2026-12-31-Editor/Readability/Windup.png)、[锁定回锋](Evidence/Combat-C12c-Verified-2026-12-31-Editor/Readability/Locked.png)和[红边](Evidence/Combat-C12c-Verified-2026-12-31-Editor/Readability/Impact.png) |
+| 最后合测 | 收刀、蓄力、连段、弹反、居合、首领动作、镜头、失焦与 HUD | [PlayMode 185/185](Evidence/Combat-C12c-Verified-2026-12-31.xml)，0 跳过，139.79 秒。各轮有重复用例，不累加 |
+
+[Windows 构建](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151441-515/Combat-C12c-BuildResult.json) `cef1cfdef04a4041b67bd35706a71d52`，0 错误、1 条未关联 Unity Dashboard 项目 ID 的警告。[骨架](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151441-515/PlayerRun.json)与[灰盒](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151539-292/PlayerRun.json)主流程分别通过 140 项，[骨架重新启动](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151441-515/Relaunch.json)与[灰盒重新启动](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151539-292/Relaunch.json)各 106 项。首领首组横断和回锋命中间隔 0.57 秒，两种外观的固定步长关键数据一致。骨架版另通过[移动检查](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151441-515/Movement.json) 32 项。实机可查[横断](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151441-515/BossStrike.png)、[受击](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151441-515/BossImpact.png)和[裂地](Evidence/Combat-C12c-cef1cfdef04a4041b67bd35706a71d52-20261231-151441-515/BossCleave.png)。
+
+[本地试玩目录](../Builds/Windows/Playtest-Combat-C12c-20261231-151639-236/UnityARPG.exe)中 362 个运行文件与构建逐份核对 SHA-256 一致，七份配置与工程一致，另附中文说明和灰盒启动脚本。建议先用无限战意测试两种手势，再关闭辅助检查战意和体力门槛。录入真实反馈时区分按键重叠、受击取消、资源不足以及镜头方向。未重做三分钟性能采样。
+
+## C13 双方攻击距离与跟步
+
+2027-01-01 至 01-02，在 Unity 6000.3.24f1 的 CombatSandbox 运行分组合测。随后通过 MainMenu 验证 Windows x64 Mono 开发构建。配置采用项目内七份 UTF-8 JSON，覆盖与错误回退在独立副本中执行。
+
+- [首轮 190/196](Evidence/Combat-C13a-Range-2027-01-01.xml)。灰盒动画错误沿用骨架接触时间。四处测试沿用原踏步起点、范围或原地突刺，另一个锁向断言读取了收招后已经恢复转向的姿态。分开两种表现的采样，更新距离基准，在同一起点比较轻击和突刺，改在收招期间测量朝向。根据临界命中画面把蹬步完成点提前，调整甩刀时机。
+- [第二轮 202/202](Evidence/Combat-C13b-Motion-2027-01-01.xml)。30、60、120 帧固定步长下四刀空挥合计 2.36 米。首刀对中央靶从 2.72 米能命中，从 3.25 米落空。普通突刺从 3.17 米能刺中且不扫到侧后靶。检查贴身 1.12 米限位、撞墙不补步、受击打断、低帧跨段、敌人跟步与重开复位。见[起手](Evidence/Combat-C13b-Motion-2027-01-01-Editor/Reach/Load.png)和[临界命中](Evidence/Combat-C13b-Motion-2027-01-01-Editor/Reach/Contact.png)。本轮在最后的镜头调整之前运行。
+- Windows 骨架和灰盒初次对照均通过，但[举剑截图](Evidence/Combat-C13c-1b6b72a7fb2345478c9c22d3b42d0357-20270101-222455-224/BossCleave.png)的尖端触及画面上沿。调整普通近身镜头，在裂地、沉锋前摇采样剑尖视口位置。最终[构建](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003349-093/Combat-C13c-BuildResult.json)为 `77c00dc85fbb4b5c9d062e3c683f59ac`，0 错误，1 条 Unity Dashboard 未关联项目提示。
+- 1280×720、固定 60 Hz 输入下，[骨架](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003349-093/PlayerRun.json)与[灰盒](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003448-966/PlayerRun.json)主流程各 140 条通过。[骨架重启](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003349-093/Relaunch.json)和[灰盒重启](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003448-966/Relaunch.json)各 111 条通过。两种模式的记录点一致。首领停在 2.24 米，横断前进 0.38 米，回锋再进 0.22 米，第三刀停在 1.40 米。后撤 0.90 米。拉开距离后的横断向前 0.38 米、转向 0°，完整收招。[裂地](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003349-093/BossCleave.png)与[沉锋](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003349-093/BossDelayed.png)剑尖距上沿分别约 6.8% 和 6.0%。[骨架移动](Evidence/Combat-C13c-77c00dc85fbb4b5c9d062e3c683f59ac-20270102-003349-093/Movement.json)单独在 1920×1080 通过 32 项。
+- [C13c 试玩包](../Builds/Windows/Playtest-Combat-C13c-20270102-003709-075/UnityARPG.exe)内 362 个构建文件逐一比对 SHA-256，七份配置同时与工程原件一致。另附试玩说明和灰盒启动脚本。固定时间步结果不代表性能，尚未人工验收连续跟步、挥刀轻重感、边墙取景与自然躲闪。
+
+## C14 零战意收刀与居合
+
+2027-01-02，Unity 6000.3.24f1。预期为零战意可以在普通轻击后收刀，按下和蓄势后的松开分开判定，未出手不扣费，单次反击至多结算一次。当前参数见[居合识破](CombatDesign.md#居合识破)。
+
+- [首轮 197/203](Evidence/Combat-C14a-Iai-2027-01-02.xml)。双键等待改变了多项即时单键预期，一组重轻按键实际满足收刀。拆开交叠与非交叠场景，修正提示和等待时额外回体。保留 30、60、120 Hz 四刀和三阶识破回归。
+- [骨架 99/100](Evidence/Combat-C14b-Poses-2027-01-02.xml)。断月刀尖采样和后摇逻辑相差一帧。按 LateUpdate 对齐姿势，调整回撩进度，并切断翻腕连线。[专项 18/18](Evidence/Combat-C14b-Paths-2027-01-02.xml)通过，但截图未显示无痕残影。
+- 改为两个复用网格后，[合测 202/204](Evidence/Combat-C14c-Joint-2027-01-02.xml)。旧检查把未启用的残影算作武器，另有残影包围盒不足。改为核实可见武器确为一刀一鞘，烘焙后重算包围盒。检查三阶同时出现两道残影，收招后全部隐藏。[复测 3/3](Evidence/Combat-C14c-Rig-2027-01-02.xml)通过。
+- [最终 208/208](Evidence/Combat-C14c-Final-2027-01-02.xml)。含打空收刀、组合跨帧、未满阶松开、蓄势中断、暂停、不可识破攻击、墙体、按阶扣费。挑战测试把普通难度首领生命配置为 15，圈外空挥收刀后以普通识破取胜。战绩 IaiNormal 的发动、识破、命中各一次，实际扣血 15，玩家未受伤，战意增加 50 且支出 0。
+- [同步慢放](Evidence/Combat-C14c-Final-2027-01-02-Editor/Iai/index.html)来自 PlayMode 测试 `IaiRigSamplesThreeDistinctBladePathsAndReturnsToGuard`。固定 60 Hz、800×480 正侧方镜头，在初始 300 战意下模拟一次正面来击，隔离显示角色。三阶分别有 46、56、64 帧。测试命令附加 `-captureIai` 和 `-uiEvidenceRoot` 后，用 [New-IaiPreview.ps1](../Tools/New-IaiPreview.ps1) 的 `-Directory` 指向该输出根目录。核对 166 张连续帧，使用 Node 模拟控件检查跳帧、播放到末帧和重播。未做浏览器人工验收。
+- [Windows 64 位 Mono 开发构建](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/Combat-C14c-BuildResult.json) 0 错误，1 条 Dashboard 项目未关联警告。1280×720、固定 60 Hz 输入下，[骨架](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/PlayerRun.json)和[灰盒](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024529-373/PlayerRun.json)各通过 170 条。[骨架重启](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/Relaunch.json)和[灰盒重启](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024529-373/Relaunch.json)各通过 111 条。[对照](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024529-373/FileChecks.json)的 10 个主角采样相同，骨架另通过[移动 32 条](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/Movement.json)。
+- 独立版按隔离配置验证首刀起手、收刀和真实来击。[普通](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/NormalIai.png)从 10 点升至 60 点，[一闪](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/Flash.png)从 100 点降至 0，[断月](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/Cross.png)从 250 点降至 50，[无痕](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/Trace.png)从 300 点降至 0。各命中一次，伤害依次为 18、40、85、150，削架势 12、30、65、100。三阶验证仅在诊断副本补满战意并把靶子生命设为 300。[回鞘](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/TraceReturn.png)期间没有新的收刀派生。
+- [C14c 本地试玩目录](../Builds/Windows/Playtest-Combat-C14c-20270102-024723-123/UnityARPG.exe)的 362 个构建文件按 SHA-256 逐一核对，7 份 JSON 与工程原件一致。实体键鼠、三阶释放节奏、真实首领压力和美术对位待人工验收。
+
+## C14c 三分钟运行复测
+
+2027-01-02，使用本地 C14c Windows 开发构建运行 `./Tools/Verify-CombatConfig.ps1 -Sustained`。i7-12650H，RTX 4060 Laptop GPU，物理内存 16088 MB，Direct3D 11，PC 画质，1920×1080，目标 60 FPS。用独立副本预热 3 秒，再按实时时钟连续采样。预期为运行满三分钟、进入第二阶段、双方均有出招。详见[采样结果](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-025142-805-Sustained/PlayerRun.json)、[逐帧间隔](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-025142-805-Sustained/FrameIntervals.csv)和[分布图](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-025142-805-Sustained/FrameTiming.svg)。
+
+| 采样时间 | 帧数 | 平均 FPS | P50 | P95 | P99 | 最大间隔 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 180.017 秒 | 10783 | 59.90 | 16.68 ms | 17.30 ms | 17.68 ms | 27.92 ms |
+
+- 脚本使用普通挑战、模拟轻击与弹反，主角出招 64 次，首领出招 71 次，弹反 26 次。为维持观察累计给主角补血 682，中段额外扣除首领生命 781，在 91.36 秒进入二阶段。运行目标通过。该场景未专门压测三阶残影，不能用来推断自然胜率、真实通关时长或其他设备性能。
+- [同构建直道](Evidence/Combat-C14c-70945312d1f24249bafbc70bdf0dce74-20270102-024431-630/Movement.json)请求 30、60、120 FPS，步行实际平均约 30.00、59.94、119.95 FPS，奔跑约 30.00、59.99、119.89 FPS。按各组游戏时间折算两秒直线距离，步行 7.00 米，奔跑 11.00 米。
+- 慢放对照页另用本机 Edge 无头模式确认[三列画面能加载](Evidence/Combat-C14c-Final-2027-01-02-Editor/Iai/Preview.png)。预览默认显示双斩已有两条刀光的帧，首次播放回到起点，手动拖动后从指定帧播放。真实鼠标和键盘操作待人工验证。
+
+## C15 四刀读段与命中反馈
+
+2027-01-02，Unity 6000.3.24f1，Windows 64 位开发版，Mono。来自 C14c 的人工反馈为收刀可用、首领招式基本能看清、体力偏紧、轻击段数和斩中反馈不够明显。C15 以下为自动化及画面检查。
+
+- [首轮 220/253](Evidence/Combat-C15b-Combat-2027-01-02.xml)。Direct3D 11 将新着色器形参 point 解析为保留字。部分用例中断，后续测试出现连续沿用临时配置的情况。改用 positionOS，重新启动独立 Unity 进程，核对 StreamingAssets 读取日志和画面。
+- [合测 251/253](Evidence/Combat-C15c-Joint-2027-01-02.xml)。按键间存在自然收招空闲帧，恢复延迟缩短后，30 Hz 下第四刀实测剩 59 点而非 58 点。改为逐次核对按键前后费用，保留连续缓存四刀只剩 58 的检查。处决测试在第 28 帧 LateUpdate 提交前就读取生命，改为第 27 帧验证仍存活、第 29 帧核实死亡和胜负，规则时间不变。
+- [专项复测 30/30](Evidence/Combat-C15c-Check-2027-01-02.xml)，覆盖前述两项及轻击、体力、握刀、收势等，未重复运行其余全部用例。30/60/120 Hz 下逐刀成本 8、8、11、15。训练敌人从 2.77 米起手并命中，锁向后横移 2.1 米可躲开。图片复核后把第四刀预备姿态抬高，避免视角下刀尖与头重叠。
+- [四段预览](Evidence/Combat-C15c-Check-2027-01-02-Editor/Light/index.html)使用 LightAttackFourStagesShowCurrentSwingAndActualContact 加 `-captureLight` 选项，固定 60 Hz、960×540，中央敌人暂停主动攻击，按顺序输入轻击。[198 张连续画面](Evidence/Combat-C15c-Check-2027-01-02-Editor/Light/Frames/)不带声音。已核对离线页面的帧路径、播放、步进、四个命中跳转和 [Edge 加载截图](Evidence/Combat-C15c-Check-2027-01-02-Editor/Light/Preview.png)。空挥无命中切口，四次有效命中合计扣除 66 点生命，恢复后段数及弧光清除。
+- [Windows 构建](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/Combat-C15c-BuildResult.json) 0 错误，1 条 Unity Dashboard 项目未关联警告。[骨架](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/PlayerRun.json)及[灰盒](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141126-003/PlayerRun.json)各通过 178 项，另各通过 111 项[骨架重启](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/Relaunch.json)和[灰盒重启](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141126-003/Relaunch.json)验证。[双外观对照](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141126-003/FileChecks.json)主角 10 项一致，[直道及移动](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/Movement.json)通过 32 项。对照[斜斩](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/Light1.png)、[横扫](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/Light2.png)、[上撩](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/Light3.png)、[重劈](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/Light4.png)与[沉锋起手](Evidence/Combat-C15c-5709c8b06e944595b550bb0ca726598e-20270102-141026-228/BossDelayed.png)。[试玩目录](../Builds/Windows/Playtest-Combat-C15c-20270102-141306-366/UnityARPG.exe)的 362 个构建文件与 7 份配置通过 SHA-256 核对。
+- 待人工复核。关闭辅助，打四刀后接闪避，比较空挥、击中、被格挡时的触感和声音，观察段数是否易读、近身视角是否遮挡起手。未在新版复跑 C14c 的三分钟性能采样。
+
+## C16 界面与动画
+
+2027-01-02，Unity 6000.3.24f1，Windows x64。验证范围包括原有菜单导航和改键、主菜单图形、训练与挑战、暂停、HUD 显隐、受击与恢复。改动与代码入口见[架构](Architecture.md#c16-界面与战斗反馈)。
+
+1. 首次编译修正脚本闭合和 Color32 的运算类型。[初版截图](Evidence/Combat-C16a-Preview-2027-01-02-Editor/Layout/1920x1080/MainMenu.png)未绘制远景。自绘层显式创建 CanvasRenderer 并使用 VertexHelper 绘制路径，增加网格和深度断言。[新版主菜单](Evidence/Combat-C16c-Check-2027-01-02-Editor/Layout/1920x1080/MainMenu.png)出现完整月景。
+2. [定位记录](Evidence/Combat-C16b-Trace-2027-01-02.xml)显示 1080p 暂停设置页“应用”已注册，中心投影点却被判在矩形外。修正诊断代码对 Unity 索引集合的遍历方式。调整按钮射线余量，保留中心点命中自身的原断言。[布局与反馈复测 10/10](Evidence/Combat-C16b-Layouts-2027-01-02.xml)。
+3. [合测 222/223](Evidence/Combat-C16c-Joint-2027-01-02.xml)发现轻击中暂停将闪避改成 J 时，收刀说明没有显示新键。补入实际闪避键名，调整设置分隔线绘制顺序。[专项复测 90/90](Evidence/Combat-C16c-Check-2027-01-02.xml)覆盖原失败项、长键名、菜单导航、锁定、[掉血残影](Evidence/Combat-C16c-Check-2027-01-02-Editor/CombatHUD-UI4-Editor-2026-11-17/HealthLoss.png)、恢复与目标切换。720p、1080p、1440p 离屏各 9 页，共 [27 张](Evidence/Combat-C16c-Check-2027-01-02-Editor/Layout/)，校验文字高度、字形、边界和射线。
+4. Windows 开发版 9f90cb08bdeb42baa066326c48d0b721，构建错误 0，警告 1 条，内容为 Unity Dashboard 未关联项目 ID。[默认外观](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/PlayerRun.json)与[灰盒](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151812-781/PlayerRun.json)主流程各 178 条，[重启首领流程](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Relaunch.json)各 111 条，默认外观另有[移动 32 条](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Movement.json)。两版命中与首领样本一致。对照[试玩目录](../Builds/Windows/Playtest-Combat-C16c-20270102-205136-740/)核验 362 个构建文件及 7 份 JSON。实机截图覆盖[主菜单](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Modes.png)、[读段](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Light3.png)、[训练](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Training.png)、[战绩](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/History.png)及[结算](Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Victory.png)。
+
+待人工确认实际键鼠、切窗、长时间观察动效和战斗时的视线分配。离屏渲染和自动化 Windows 运行不代表其他设备的帧率、显示效果或主观手感。

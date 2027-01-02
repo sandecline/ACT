@@ -1,6 +1,6 @@
 # Unity PlayMode 测试汇总
 
-本表从 152 份 Unity 测试报告的 test-run 节点提取，包含未通过的开发轮次及后续复测。不同轮次会重复运行相同用例，不能相加作为独立用例数。
+本表从 176 份 Unity 测试报告的 test-run 节点提取，包含未通过的开发轮次及后续复测。不同轮次会重复运行相同用例，不能相加作为独立用例数。
 
 原始 XML 保存在开发机的 Docs/Evidence 目录，含本机用户路径。可按报告文件名定位对应记录。[测试条件与复测说明](TestRecords.md) · [项目概览](ProjectOverview.md)
 
@@ -19,6 +19,30 @@
 | `Combat-C11e-Motion-2026-12-31.xml` | Failed(Child) | 36 | 33 | 3 | 0 | 0 |
 | `Combat-C11f-Delivery-2026-12-31.xml` | Passed | 68 | 68 | 0 | 0 | 0 |
 | `Combat-C11g-Guide-2026-12-31.xml` | Passed | 28 | 28 | 0 | 0 | 0 |
+| `Combat-C12a-Input-2026-12-31.xml` | Passed | 103 | 103 | 0 | 0 | 0 |
+| `Combat-C12a-Repro-2026-12-31.xml` | Failed(Child) | 3 | 0 | 3 | 0 | 0 |
+| `Combat-C12b-Feedback-2026-12-31.xml` | Failed(Child) | 118 | 117 | 1 | 0 | 0 |
+| `Combat-C12c-Combined-2026-12-31.xml` | Failed(Child) | 185 | 184 | 1 | 0 | 0 |
+| `Combat-C12c-Verified-2026-12-31.xml` | Passed | 185 | 185 | 0 | 0 | 0 |
+| `Combat-C13a-Range-2027-01-01.xml` | Failed(Child) | 196 | 190 | 6 | 0 | 0 |
+| `Combat-C13b-Motion-2027-01-01.xml` | Passed | 202 | 202 | 0 | 0 | 0 |
+| `Combat-C14a-Iai-2027-01-02.xml` | Failed(Child) | 203 | 197 | 6 | 0 | 0 |
+| `Combat-C14b-Poses-2027-01-02.xml` | Failed(Child) | 100 | 99 | 1 | 0 | 0 |
+| `Combat-C14b-Paths-2027-01-02.xml` | Passed | 18 | 18 | 0 | 0 | 0 |
+| `Combat-C14c-Joint-2027-01-02.xml` | Failed(Child) | 204 | 202 | 2 | 0 | 0 |
+| `Combat-C14c-Rig-2027-01-02.xml` | Passed | 3 | 3 | 0 | 0 | 0 |
+| `Combat-C14c-Final-2027-01-02.xml` | Passed | 208 | 208 | 0 | 0 | 0 |
+| `Combat-C15b-Combat-2027-01-02.xml` | Failed(Child) | 253 | 220 | 33 | 0 | 0 |
+| `Combat-C15c-Joint-2027-01-02.xml` | Failed(Child) | 253 | 251 | 2 | 0 | 0 |
+| `Combat-C15c-Check-2027-01-02.xml` | Passed | 30 | 30 | 0 | 0 | 0 |
+| `Combat-C16a-Preview-2027-01-02.xml` | Failed(Child) | 5 | 4 | 1 | 0 | 0 |
+| `Combat-C16a-Render-2027-01-02.xml` | Failed(Child) | 2 | 1 | 1 | 0 | 0 |
+| `Combat-C16b-Hud-2027-01-02.xml` | Failed(Child) | 6 | 5 | 1 | 0 | 0 |
+| `Combat-C16b-Input-2027-01-02.xml` | Failed(Child) | 2 | 1 | 1 | 0 | 0 |
+| `Combat-C16b-Trace-2027-01-02.xml` | Failed(Child) | 2 | 1 | 1 | 0 | 0 |
+| `Combat-C16b-Layouts-2027-01-02.xml` | Passed | 10 | 10 | 0 | 0 | 0 |
+| `Combat-C16c-Joint-2027-01-02.xml` | Failed(Child) | 223 | 222 | 1 | 0 | 0 |
+| `Combat-C16c-Check-2027-01-02.xml` | Passed | 90 | 90 | 0 | 0 | 0 |
 | `Combat-C1a-Full-2026-12-27.xml` | Passed | 266 | 266 | 0 | 0 | 0 |
 | `Combat-C1a-Tests-2026-12-27.xml` | Passed | 10 | 10 | 0 | 0 | 0 |
 | `Combat-C1b-Full-2026-12-27.xml` | Passed | 268 | 268 | 0 | 0 | 0 |

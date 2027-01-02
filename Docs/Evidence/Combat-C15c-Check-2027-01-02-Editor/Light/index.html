@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>太刀四连击 · 实机慢放</title>
+<style>
+*{box-sizing:border-box}body{background:#0d131b;color:#f9f5e9;font:15px/1.6 "Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1040px;margin:auto;padding:22px 3%}header,nav,aside{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:14px}h1{margin:0;font:600 30px/1.35 "STSong","SimSun",serif;letter-spacing:.04em}
+small,output{font:600 14px Consolas,monospace;color:#f2cb91;letter-spacing:.06em}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#101a24;border:1px solid #364555;border-radius:6px}
+button,select{padding:8px 13px;border-radius:5px;background:#1c2938;border:1px solid #374554;color:#fff;font:inherit;cursor:pointer}
+button:hover,select:hover,button:focus-visible{border-color:#f2cb91}
+#play{background:#f2cb91;color:#121821;min-width:106px}input{width:100%;margin:14px 0 8px;accent-color:#f2cb91}output{margin-left:auto}
+aside{margin-top:15px;display:grid;grid-template-columns:repeat(4,1fr)}
+aside button{text-align:left;background:#131f2b}b{color:#f2cb91;display:block;font-size:17px}span,p{color:#acc0d3;font-size:14px}
+p{margin:12px 0 0} @media(max-width:650px){aside{grid-template-columns:repeat(2,1fr)} output{margin-left:0}}
+</style>
+<main>
+<header><h1>太刀 · 四连击</h1><small>UNITY ARPG　 /　 C15　 /　 60 Hz</small></header>
+<img id="shot" src="Frames/155.png" alt="练习场四段轻击实机画面">
+<input id="seek" aria-label="选择出刀时间" type="range" min="0" max="197" value="155">
+<nav aria-label="播放控制">
+<button id="play">从头播放</button><button id="back">上一帧</button><button id="next">下一帧</button>
+<select id="speed" aria-label="播放速度"><option value=".25">¼ 倍速</option><option value=".5" selected>½ 倍速</option><option value="1">原速</option></select>
+<output id="time"></output>
+</nav>
+<aside aria-label="跳到各刀命中画面">
+<button data-at="14"><b>一　斜斩</b><span>体力 −8　伤害 10</span></button>
+<button data-at="53"><b>二　横扫</b><span>体力 −8　伤害 12</span></button>
+<button data-at="97"><b>三　上撩</b><span>体力 −11　伤害 16</span></button>
+<button data-at="155"><b>四　重劈</b><span>体力 −15　伤害 28</span></button>
+</aside>
+<p>点击招式查看命中瞬间。空格播放或暂停，方向键逐帧查看。Unity 练习场固定 60 Hz 模拟输入，关闭中央靶的反击。此预览无声，命中音效请在试玩版中体验。</p>
+</main>
+<script>
+const el=id=>document.getElementById(id), play=el('play'), seek=el('seek'), speed=el('speed'), last=Number(seek.max);
+const src=i=>'Frames/'+String(i).padStart(3,'0')+'.png';
+const lookahead=new Map();
+let frame=155,playing=false,poster=true,origin=0,t0=0,handle;
+function show(n){
+  frame=Math.min(last,Math.max(0,n));seek.value=frame;
+  const path=src(frame), shot=el('shot');
+  if(shot.getAttribute('src')!==path)shot.src=path;
+  for(const i of lookahead.keys())if(i<frame-3||i>frame+14)lookahead.delete(i);
+  for(let i=frame+1;i<=Math.min(last,frame+14);i++){
+    if(lookahead.has(i))continue;
+    const image=new Image();image.src=src(i);lookahead.set(i,image);
+  }
+  el('time').textContent=(frame+1)+' / '+(last+1)+'　'+(frame/60).toFixed(3)+' s';
+}
+function pause(){playing=false;cancelAnimationFrame(handle);play.textContent=frame===last?'重播':'播放'}
+function step(now){
+  const n=origin+Math.floor(Math.max(0,now-t0)*.06*Number(speed.value));
+  if(n!==frame)show(n);
+  if(frame===last)pause();else handle=requestAnimationFrame(step);
+}
+function toggle(){
+  if(playing){pause();return}
+  if(poster||frame===last)show(0);
+  poster=false;origin=frame;t0=performance.now();playing=true;play.textContent='暂停';handle=requestAnimationFrame(step);
+}
+function jump(n){poster=false;show(n);pause()}
+document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>jump(Number(b.dataset.at)));
+play.onclick=toggle;el('back').onclick=()=>jump(frame-1);el('next').onclick=()=>jump(frame+1);
+seek.oninput=()=>jump(Number(seek.value));speed.onchange=()=>{origin=frame;t0=performance.now()};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.code==='Space')toggle();else if(e.key==='ArrowRight')jump(frame+1);
+  else if(e.key==='ArrowLeft')jump(frame-1);else return;
+  e.preventDefault();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
+show(frame);
+</script>
+</html>

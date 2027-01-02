@@ -2,6 +2,21 @@
 
 本科毕业设计：《基于Unity的3D近战战斗系统的设计与实现》。目标 Windows PC，根命名空间 UnityARPG。
 
+![C16c 月下主菜单实机画面](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Modes.png)
+
+## C12 至 C16 更新
+
+| 阶段 | 主要变化 | 实机画面 |
+|---|---|---|
+| C12 | 改善轻重击组合输入的容错、首领起手提示和命中反馈 | [首领起手](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/BossCleave.png) |
+| C13 | 调整双方武器触及距离，挥刀时随招式跟步，近身缩短位移 | [近身交锋](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/BossImpact.png) |
+| C14 | 普通轻击后零战意也能收刀。点重击识破，按住重击蓄势，松开出刀 | [三阶居合](Docs/Evidence/Combat-C14c-Final-2027-01-02-Editor/Iai/Preview.png) |
+| C15 | 降低体力消耗，四刀合计 42 点。强化引刀、刀轨、停刀和命中音效 | [四段轻击](Docs/Evidence/Combat-C15c-Check-2027-01-02-Editor/Light/Preview.png) |
+| C16 | 重绘主菜单，统一训练、设置、战绩与结算。加入刀光、飘叶、锁定收拢和掉血残影 | [战斗界面](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Light3.png) · [训练](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Training.png) · [结算](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Victory.png) |
+
+合并检查通过 222/223 项。修正轻击中暂停改键后的闪避提示，专项复测 90/90 项通过。Windows 武士与骑士版、灰盒版的战斗样本一致。详见[检查记录与限制](Docs/TestRecords.md#c16-界面与动画)。
+
+
 ## 从 GitHub 克隆后运行
 
 1. 在 Unity Hub 中添加仓库根目录，使用 **Unity 6000.3.24f1** 打开，等待依赖解析和首次资源导入完成。
@@ -9,15 +24,25 @@
 3. 首领使用随工程提供的 KayKit 资源。武士原始模型按许可单独获取，缺少时玩家使用灰盒。需要武士外观时按[导入与恢复说明](Docs/AssetSources.md#试用武士的导入与恢复)还原。
 4. 如需 Windows 开发版，安装 Windows Build Support（Mono），在编辑器中选择 `UnityARPG > Build > Build Combat Config Windows64`。当前调参文件位于 [StreamingAssets/Config](Assets/StreamingAssets/Config)。
 
-仓库保留[测试汇总](Docs/PlayModeResults.md)、文档引用的运行截图和选定的实测数据。下方按阶段保留的 `Builds/`、`Logs/` 及原始测试 XML 链接指向开发机本地文件。学校任务书、个人设置和受限素材未随源码发布。
+仓库保留[测试汇总](Docs/PlayModeResults.md)、文档引用的运行截图和选定的实测数据。克隆后可在浏览器打开[四刀慢放](Docs/Evidence/Combat-C15c-Check-2027-01-02-Editor/Light/index.html)和[三阶居合对照](Docs/Evidence/Combat-C14c-Final-2027-01-02-Editor/Iai/index.html)。下方按阶段保留的 `Builds/`、`Logs/` 及原始测试 XML 链接指向开发机本地文件。学校任务书、个人设置和受限素材未随源码发布。
 
 ## 开发进度
 
-**2026-12-31 进度**　[续做检查点](Docs/ProjectOverview.md#续做检查点)记录最新节点、证据和下一步。[核心战斗设计](Docs/CombatDesign.md)包含训练与三档首领挑战、[模块职责](Docs/CombatDesign.md#模块边界)、[配置和排错](Docs/CombatDesign.md#数值配置与调试)。练习场已接入四段太刀和三级居合，R 默认喝药。重开请从 Esc 暂停菜单或死亡页选择“重新开始”。
+**2027-01-02 进度**　[续做检查点](Docs/ProjectOverview.md#续做检查点)记录最新节点、证据和下一步。[核心战斗设计](Docs/CombatDesign.md)包含训练与三档首领挑战、[模块职责](Docs/CombatDesign.md#模块边界)、[配置和排错](Docs/CombatDesign.md#数值配置与调试)。练习场已接入四段太刀、普通居合和三阶蓄势居合，R 默认喝药。重开请从 Esc 暂停菜单或死亡页选择“重新开始”。
 
-**实现图解**　[战斗模块关系](Docs/Architecture.md#战斗模块关系) · [太刀动作转换](Docs/Architecture.md#太刀动作转换) · [命中与结算](Docs/Architecture.md#命中与结算) · [Windows 实测数据](Docs/TestRecords.md#c11-windows-运行与交付)
+**实现图解**　[战斗模块关系](Docs/Architecture.md#战斗模块关系) · [太刀动作转换](Docs/Architecture.md#太刀动作转换) · [命中与结算](Docs/Architecture.md#命中与结算) · [Windows 实测数据](Docs/TestRecords.md#c14c-三分钟运行复测)
 
-**C11g 自由训练和挑战**　打开 [UnityARPG.exe](Builds/Windows/Playtest-Combat-C11g-20261231-014719-050/UnityARPG.exe)，请保留整个目录。同目录有[试玩说明](Builds/Windows/Playtest-Combat-C11g-20261231-014719-050/试玩说明.txt)、[灰盒对照](Builds/Windows/Playtest-Combat-C11g-20261231-014719-050/Graybox.cmd)和首领预览。主菜单[操作说明](Docs/Evidence/Combat-C11g-Guide-2026-12-31-Editor/MainMenu-UI1-Editor-2026-11-16/Controls.png)可查实际组合键和各招条件。点“挑战首领”选择难度，进入警戒圈后开始计时。点“开始练习”保留三名目标，按 Esc 可恢复生命、开启无限体力和战意、切换敌招。选好招式后点击“按所选招式重新训练”，重开会关闭辅助。[训练页](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Training.png) · [难度](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Difficulty.png) · [挑战](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Challenge.png) · [结算](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Victory.png)
+**C16c 自由训练和挑战**　打开 [UnityARPG.exe](Builds/Windows/Playtest-Combat-C16c-20270102-205136-740/UnityARPG.exe)，请保留整个目录。同目录有[试玩说明](Builds/Windows/Playtest-Combat-C16c-20270102-205136-740/试玩说明.txt)、[灰盒对照](Builds/Windows/Playtest-Combat-C16c-20270102-205136-740/Graybox.cmd)和首领预览。主菜单[操作说明](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Controls.png)可查实际组合键和各招条件。点“挑战首领”选择难度，进入警戒圈后开始计时。点“开始练习”保留三名目标，按 Esc 可恢复生命、开启无限体力和战意、切换敌招。选好招式后点击“按所选招式重新训练”，重开会关闭辅助。[训练页](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Training.png) · [难度](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Difficulty.png) · [挑战](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Challenge.png) · [结算](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Victory.png)
+
+**界面与动效**　[月下主菜单](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Modes.png)支持方向键与鼠标导航。实色条给出当前值，浅金色[受击残影](Docs/Evidence/Combat-C16c-Check-2027-01-02-Editor/CombatHUD-UI4-Editor-2026-11-17/HealthLoss.png)标出刚刚损失的生命或架势。[界面验证](Docs/TestRecords.md#c16-界面与动画)
+
+**四刀实机对照**　[逐帧看斜斩、横扫、上撩、重劈](Docs/Evidence/Combat-C15c-Check-2027-01-02-Editor/Light/index.html)。段数在角色右侧，白色表示当前刀次，造成伤害后转金。四刀体力总费用为 42，闪避每次 16，体力上限仍为 100。敌方正面剑招多够 0.12 米，保留原有起手时序。[交付记录](Docs/TestRecords.md#c15-四刀读段与命中反馈)
+
+**C13 攻击距离**　松开方向键连出四刀，空挥最多向前 2.36 米。普通突刺跨 0.88 米，蓄满跨 1.42 米。贴身时自动缩短。对手的横断和回锋也会向前跟步，等其确定方向后可以侧闪。见[各招参数](Docs/CombatDesign.md#c13-攻击范围与脚步)和[首领举剑画面](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/BossDelayed.png)。
+
+**收刀与读招**　零战意时也可按住轻击打出一刀，再补按重击。松开两键，等“已收刀”再点轻击拔刀，或点重击识破。至少一整格时按住重击蓄势，松开迎击。也可以在轻击中或收招后 0.6 秒内重新同时按两键。近身时看剑锋蓄力和手臂方向，屏幕边缘泛红表示已经扣血。[实际收刀提示](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Ready.png) · [首领抬剑](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/BossCleave.png) · [受击画面](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/BossImpact.png) · [验证范围](Docs/TestRecords.md#c14-零战意收刀与居合)
+
+**三阶动作对照**　[同步慢放与逐帧查看](Docs/Evidence/Combat-C14c-Final-2027-01-02-Editor/Iai/index.html) · [一闪](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Flash.png) · [断月](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Cross.png) · [无痕](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/Trace.png) · [回鞘](Docs/Evidence/Combat-C16c-9f90cb08bdeb42baa066326c48d0b721-20270102-151713-690/TraceReturn.png)。慢放和实机截图保存在开发机，生成步骤见[验证记录](Docs/TestRecords.md#c14-零战意收刀与居合)。
 
 **建议试玩顺序**　先在训练中选“横断与回锋”，重开后用 F 对比长按格挡和松开重按连续弹反。再选择“天陨”，观察落点圈后侧闪。练习居合时可在训练页开启无限战意。最后用普通难度挑战，检查处决、第二阶段与结算。[连弹](Docs/Evidence/Combat-C11f-Delivery-2026-12-31-Editor/Modes/Parry.png) · [天陨](Docs/Evidence/Combat-C11d-Full-2026-12-30-Editor/Modes/Meteor.png) · [处决](Docs/Evidence/Combat-C11d-Full-2026-12-30-Editor/Boss/ExecutionContact.png) · [人工试玩清单](Docs/TestRecords.md#c11-人工试玩清单)
 
@@ -25,7 +50,7 @@
 
 **战绩与导出**　进入“挑战首领”即可查看分难度的首胜、最快和挑战及胜利次数。点击“导出 CSV”，再点击“复制目录路径”，将路径粘贴到文件资源管理器地址栏。每局 JSON 与 CSV 保存在同一处。重开、中途退出会单独标注，训练与自动验证不计入正式成绩。[战绩页验证画面](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/History.png)中的时间为自动测试用时。
 
-**双阶段首领预览**　运行 [BossPreview.cmd](Builds/Windows/Playtest-Combat-C11g-20261231-014719-050/BossPreview.cmd)，点“开始练习”，向中央敌人走约 3 米。正面先观察横断、回锋后是否举剑下劈。后仰停剑时等它真正发力再点 F。试着在回锋前摇绕侧或拉远，观察回天、贯阵或坠山。贴身崩肩时保持防御或闪避。抓取时闪开，破势后站正面按轻击处决。半血觉醒后，狂刃逐刀弹反，血月可以格挡，妖威的延迟爆发与天陨需要离圈或闪避。两侧静止靶保留。[裂地](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/BossCleave.png) · [沉锋](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/BossDelayed.png) · [验收记录](Docs/TestRecords.md#双阶段首领交付验证)
+**双阶段首领预览**　运行 [BossPreview.cmd](Builds/Windows/Playtest-Combat-C16c-20270102-205136-740/BossPreview.cmd)，点“开始练习”，向中央敌人走约 3 米。正面先观察横断、回锋后是否举剑下劈。后仰停剑时等它真正发力再点 F。试着在回锋前摇绕侧或拉远，观察回天、贯阵或坠山。贴身崩肩时保持防御或闪避。抓取时闪开，破势后站正面按轻击处决。半血觉醒后，狂刃逐刀弹反，血月可以格挡，妖威的延迟爆发与天陨需要离圈或闪避。两侧静止靶保留。[裂地](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/BossCleave.png) · [沉锋](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/BossDelayed.png) · [验收记录](Docs/TestRecords.md#双阶段首领交付验证)
 
 预览模式的默认难度在游戏目录的 `UnityARPG_Data/StreamingAssets/Config/EnemyAttack.json` 中调整。将 `bossTactics.mode` 改为 `easy`、`normal` 或 `hard` 后重开。正式挑战使用菜单所选档位。普通档 2500 生命、250 架势，狂刃最多五刀。[觉醒](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/BossAwakening.png) · [第二阶段](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/BossSecond.png) · [难度初值](Docs/CombatDesign.md#决策与公平性)
 
@@ -37,29 +62,29 @@
 
 **G4d 主角骨架**　练习场默认显示[试用武士](Docs/AssetSources.md#试用武士的导入与恢复)。走跑、四段轻击、突刺、纳刀、拔刀斩、居合、派生、闪避、防御和倒地已接入，外观可换。Unity 运行时可在 Player/Visual 的 PlayerAttackPresentation 组件菜单选择“切换骨架与灰盒（运行时）”。Windows 附加 `-unityarpg-graybox` 可用灰盒启动。看[一闪实机图](Docs/Evidence/Combat-G4d-3aa85e3ba8044582bf26a4a08ece397a-20261229-015007-397/Flash.png)或[灰盒对照](Docs/Evidence/Combat-G4d-3aa85e3ba8044582bf26a4a08ece397a-20261229-015028-523/Flash.png)。
 
-**C5e 三级居合**　有至少一格战意时，轻击收招前后同时按左右键。松开两键，等左上角出现“已收刀”，在敌人即将命中时重新按右键。按下立即扣清战意，前 0.12 秒可识破。成功时显示金色刀光，朝来击方向踏步。三阶整格成功伤害分别为 40、85、150。未识破但斩中时按 40% 结算，空挥或被打断也不返还。想保留战意则在已收刀时点左键出拔刀斩。可在 [FightingSpirit.json](Assets/StreamingAssets/Config/FightingSpirit.json) 的 `iai` 调整各级数值，在 [EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json) 用 `canIaiCounter` 指定敌招能否识破，从菜单重开生效。详见[居合识破](Docs/CombatDesign.md#居合识破)。
+**C14 两种居合**　收刀完成后新按重击，前 0.12 秒内可普通识破，成功回 50 战意。未触发则继续按住蓄势，约 0.34 / 0.60 / 0.94 秒达到一闪、断月、无痕。松开才扣对应整格并另开 0.12 秒识破窗。未够一阶松开不扣费，不重开窗口。成功反击伤害为 18 / 40 / 85 / 150。普通失误无伤害，蓄势失误斩中按 40% 结算。可在 [FightingSpirit.json](Assets/StreamingAssets/Config/FightingSpirit.json) 的 `iai` 调整各级数值，在 [EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json) 用 `canIaiCounter` 指定敌招能否识破，从菜单重开生效。详见[居合识破](Docs/CombatDesign.md#居合识破)。
 
-**C5d 纳刀与拔刀**　至少一整格战意时，普通轻击最后 0.20 秒或自然收招后 0.35 秒内同时按轻重击，可在完整收招后纳刀。四刀均可，空挥也有效。入姿消耗 5 体力，需要留下正余额。准备 0.35 秒后可慢走、闪避退出或按轻击发动拔刀斩。准备期间不能行动，持刀待发时不能格挡或弹反。待发每秒耗 10 体力，耗完退出，拔刀斩另需 12 体力，战意保留。可调整 FightingSpirit.json、Player.json 和 PlayerAttack.json 的 `drawSlash`。
+**C14 纳刀与拔刀**　普通轻击中或自然收招后 0.6 秒内同时按轻重击，可在完整收招后纳刀。四刀均可，空挥也有效。入姿消耗 5 体力，需要留下正余额。准备 0.35 秒后可慢走、闪避退出或按轻击发动拔刀斩。准备期间不能行动，持刀待发时不能格挡或弹反。待发每秒耗 7 体力，耗完退出，拔刀斩另需 12 体力，普通命中增加 15 战意。可调整 FightingSpirit.json、Player.json 和 PlayerAttack.json 的 `drawSlash`。
 
 **C5c 战意派生**　闪避结束 0.35 秒内同时按轻重击发动追风斩，耗 10 体力并突进 2.1 米，命中可接原下一刀。弹反成功后松开防御，在 0.45 秒内同时按轻重击发动断势斩，耗 12 体力并削减 40 架势，结束当前连段。两招都要求足额体力与一整格战意，出招扣费，未命中不退费。窗口在 FightingSpirit.json，体力在 Player.json，伤害、时序和位移在 PlayerAttack.json 的 `pursuit`、`breaker`。C5b 构建不含这两招。
 
 **C5b 战意**　左上三格蓝条，每格默认 100 点。四刀分别获得 10、10、15、25 点，普通和蓄满突刺获得 20、35 点，弹反成功获得 30 点。闪避或弹反保留的下一刀命中额外获得 10 点。同一刀扫中多人只给一份，空挥没有收益。战意不会随时间减少，受击与破防保留，死亡或重开清零。收益、每格点数和格挡倍率可在 [FightingSpirit.json](Assets/StreamingAssets/Config/FightingSpirit.json) 中修改。
 
-**C4c 敌人架势**　锁定中央敌人可看到金色架势条。默认上限 250，弹反削减 20。持续施压可打断敌人并使其破势，0.5 秒踉跄后进入 2.5 秒可处决阶段，再用 1 秒起身。处决动作尚未接入。5 秒未受架势伤害时开始恢复，敌人生命越低恢复越慢。[EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json) 的 `posture` 调整上限、恢复和各阶段秒数。攻击的 `impactLevel` 必须超过目标当前抗打断等级才造成普通硬直，破势可强制中断。
+**C4c 敌人架势**　锁定中央敌人可看到金色架势条。默认上限 250，弹反削减 20。持续施压可打断敌人并使其破势，0.5 秒踉跄后进入 2.5 秒可处决阶段，再用 1 秒起身。破势时正面贴近按轻击处决。5 秒未受架势伤害时开始恢复，敌人生命越低恢复越慢。[EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json) 的 `posture` 调整上限、恢复和各阶段秒数。攻击的 `impactLevel` 必须超过目标当前抗打断等级才造成普通硬直，破势可强制中断。
 
 **C3c 弹反**　正面攻击到来前点按 F，默认 0.16 秒内命中可弹反，回 10 点体力并把仍有效的续势延长至至少 1.8 秒。连续弹反要松开再按，错过后冷却 0.4 秒。保持按住可格挡。
 
 **C3b 防御**　默认按住 F 格挡正面 120° 内的普通近战攻击。原地敌人每刀消耗 20 体力，刚好耗尽仍能挡住，体力不足会破防、承受一半伤害并硬直 1.2 秒。举刀期间不能奔跑，体力恢复每秒 8。可在 [Defense.json](Assets/StreamingAssets/Config/Defense.json) 调整。旧改键若占用 F，保留原操作，请在主菜单或暂停页的按键设置中为防御选择空闲键并应用。
 
-**C3a 玩家体力**　[Player.json](Assets/StreamingAssets/Config/Player.json) 控制体力上限 100、轻击 10 / 10 / 14 / 20、普通和蓄满突刺 22 / 30、闪避 20、奔跑每秒 8。体力为正可透支一次，余额不大于零时无法攻击、闪避或奔跑。左上角最低显示 0，恢复先偿还欠额。耗尽后停止奔跑输入再重新按下即可在恢复后奔跑。普通恢复延迟 0.8 秒，耗尽延迟 1.3 秒，空闲和普通移动时每秒恢复 25。
+**C15a 玩家体力**　[Player.json](Assets/StreamingAssets/Config/Player.json) 控制体力上限 100、轻击 8 / 8 / 11 / 15、普通和蓄满突刺 18 / 24、闪避 16、奔跑每秒 6。体力为正可透支一次，余额不大于零时无法攻击、闪避或奔跑。左上角最低显示 0，恢复先偿还欠额。耗尽后停止奔跑输入再重新按下即可在恢复后奔跑。普通恢复延迟 0.65 秒，耗尽延迟 1.05 秒，空闲和普通移动时每秒恢复 30。
 
 **C2b 组合输入**　[轻重击组合输入](Docs/Architecture.md#轻重击组合输入)已通过[完整回归 298/298](Docs/Evidence/Combat-C2b-Full-2026-12-27.xml)。只有派生窗口开放时才等待组合。轻重顺序不限，两键需重叠按住，按下间隔默认最多 70 毫秒。可在 [PlayerAttack.json](Assets/StreamingAssets/Config/PlayerAttack.json) 根字段 `chordWindowMs` 填非负整数毫秒，省略或填 `null` 恢复默认。派生窗口外按[原动作优先级](Docs/Architecture.md#动作许可与中断基线)处理，合法闪避优先，轻重同按优先重击。可查看 `PlayerDodgeController.StartBlockReason` 排查闪避。
 
 **C2c 方向与闪避**　[前摇修正与闪避缓存](Docs/Architecture.md#攻击方向与闪避缓存)已接入。攻击时用 WASD 微调，锁定时追踪原目标。逐招 `windupTurnDegrees` 取 0～180°，轻击默认 35°，突刺默认 20°。在 [PlayerDodge.json](Assets/StreamingAssets/Config/PlayerDodge.json) 调整 `inputBufferDuration`，单位秒，默认 0.12，填 0 关闭提前输入。
 
-**最新 [Windows64 试玩](Builds/Windows/Playtest-Combat-C11g-20261231-014719-050/UnityARPG.exe)**　请保留整个构建目录。默认练习中中央敌人保持原地单击。C11g [菜单与结算 28/28](Docs/TestRecords.md#c11g-操作说明与试玩包)，C11f [合并回归 68/68](Docs/Evidence/Combat-C11f-Delivery-2026-12-31.xml)，C11d [PlayMode 461/461](Docs/Evidence/Combat-C11d-Full-2026-12-30.xml)。Windows [骨架](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/PlayerRun.json)和[灰盒](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014648-396/PlayerRun.json)各通过主流程 140 条、[首领与跨进程验证](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Relaunch.json) 104 条，[战斗取样相同](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014648-396/FileChecks.json)。[直道验证](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Movement.json)另通过 32 条，C11f [普通挑战三分钟连续采样](Docs/TestRecords.md#三分钟连续战斗)在本机 1080p 下平均 59.96 FPS，含模拟输入和验证补血。真实按键手感、切窗和 1440p 死亡页操作待人工验收。
+**C11 历史验证**　C11g [菜单与结算 28/28](Docs/TestRecords.md#c11g-操作说明与试玩包)，C11f [合并回归 68/68](Docs/Evidence/Combat-C11f-Delivery-2026-12-31.xml)，C11d [PlayMode 461/461](Docs/Evidence/Combat-C11d-Full-2026-12-30.xml)。Windows [骨架](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/PlayerRun.json)和[灰盒](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014648-396/PlayerRun.json)各通过主流程 140 条、[首领与跨进程验证](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Relaunch.json) 104 条，[战斗取样相同](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014648-396/FileChecks.json)。[直道验证](Docs/Evidence/Combat-C11g-8274a8e634c547d6a277ba7b3b76a734-20261231-014520-028/Movement.json)另通过 32 条，C11f [普通挑战三分钟连续采样](Docs/TestRecords.md#三分钟连续战斗)在本机 1080p 下平均 59.96 FPS，含模拟输入和验证补血。真实按键手感、切窗和 1440p 死亡页操作待人工验收。
 
-复测时先在 Unity 菜单运行 `UnityARPG > Build > Build Combat Config Windows64`，再从工程根目录执行 `./Tools/Verify-CombatConfig.ps1`。复制 PASS 输出中的证据目录，将其作为 `-CompareTo` 参数，运行 `./Tools/Verify-CombatConfig.ps1 -Graybox -CompareTo '上次的证据目录'`。两次分别用 Logs 下的独立副本模拟输入、重开四次并复原配置。脚本会检查构建标识、文件摘要及七组动作记录。每个独立副本都在隔离的按键存档中改键、重启验证并恢复默认。
+复测时先在 Unity 菜单运行 `UnityARPG > Build > Build Combat Config Windows64`，再从工程根目录执行 `./Tools/Verify-CombatConfig.ps1`。复制 PASS 输出中的证据目录，将其作为 `-CompareTo` 参数，运行 `./Tools/Verify-CombatConfig.ps1 -Graybox -CompareTo '上次的证据目录'`。两次分别用 Logs 下的独立副本模拟输入、重开四次并复原配置。脚本会检查构建标识、文件摘要及十组主角动作和三组首领记录。每个独立副本都在隔离的按键存档中改键、重启验证并恢复默认。
 
 **C1c 调整玩家招式**　打开 [PlayerAttack.json](Assets/StreamingAssets/Config/PlayerAttack.json)，按下表找到目标招式，改动需要调整的字段，以 UTF-8 保存。进入练习或从菜单重开后生效，本局保持开局时的取值。
 
@@ -70,11 +95,15 @@
 | 前摇 `windup`（秒） | 0.18 | 0.16 | 0.24 | 0.38 | 0.32 | 0.24 |
 | 生效 `active`（秒） | 0.12 | 0.14 | 0.18 | 0.16 | 0.14 | 0.18 |
 | 后摇 `recovery`（秒） | 0.30 | 0.28 | 0.34 | 0.52 | 0.46 | 0.58 |
-| 踏步 `stepDistance`（米） | 0.25 | 0.20 | 0.40 | 0.50 | 0 | 0 |
+| 踏步 `stepDistance`（米） | 0.50 | 0.42 | 0.64 | 0.80 | 0.88 | 1.42 |
+| 判定前端 `reach`（米） | 2.02 | 2.04 | 2.12 | 2.20 | 2.12 | 2.26 |
+| 横向半宽 `halfWidth`（米） | 1.10 | 1.28 | 1.42 | 0.84 | 0.40 | 0.43 |
 | 可取消起点 `dodgeCancelRecoveryStart` | 0.4 | 0.4 | 0.5 | 0.7 | 0.5 | 0.5 |
 | 架势伤害 `postureDamage` | 5 | 6 | 10 | 22 | 12 | 20 |
 
-上表为当前默认值。单招踏步可设为 0～3 米，0 关闭。只在地面生效段向前移动，碰墙或受击中断时不补走剩余距离。伤害可为零，三个阶段各至少 0.01 秒。突刺的蓄力等待时间单独计算。六招默认都开启后摇闪避取消（`dodgeCancelEnabled` 为 `true`），设为 `false` 可关闭。`dodgeCancelRecoveryStart` 是已过后摇的比例，取 0 可从后摇开始取消，取 1 时窗口为空。
+上表为当前默认值。单招踏步可设为 0～3 米，0 关闭。落地时从前摇末段开始蹬步，在生效段内落脚，碰墙或受击中断时不补走剩余距离。伤害可为零，三个阶段各至少 0.01 秒。突刺的蓄力等待时间单独计算。六招默认都开启后摇闪避取消（`dodgeCancelEnabled` 为 `true`），设为 `false` 可关闭。`dodgeCancelRecoveryStart` 是已过后摇的比例，取 0 可从后摇开始取消，取 1 时窗口为空。
+
+根字段 `bladeExtension` 同步加长太刀和鞘（默认 0.36 米），`stopGap` 限制普通进攻贴近正前方活目标的距离（默认 1.12 米）。`reach` 从每帧角色根位置沿朝向量到判定盒的远端，显式指定后不叠加刀长。四刀在平地空挥共前进 2.36 米。遇近身对手、碰撞或中断时会缩短。另见[分招距离表](Docs/CombatDesign.md#c13-攻击范围与脚步)。
 
 例如将 `light1` 的 `windup` 改为 0.30，`dodgeCancelRecoveryStart` 改为 0.75，其余留为 `null`。首刀在 0.30 秒开始判定，0.42 秒进入后摇，0.645 秒起可取消，0.72 秒结束。在取消窗口前 0.12 秒内按下闪避可以缓存。按得太早，即使持续按住也不会自动续期。
 
@@ -99,10 +128,10 @@
 
 | 招式与配置键 | 默认条件 | 前摇 / 生效 / 收招（秒） | 伤害 | 权重 / 冷却秒 |
 |---|---|---|---:|---|
-| 裂地 cleave | 正面 1.3～2.2 米，直接下劈 | 0.56 / 0.14 / 0.90 | 18 | 1 / 0 |
+| 裂地 cleave | 正面 1.3～2.65 米，直接下劈 | 0.56 / 0.14 / 0.90 | 18 | 1 / 0 |
 | 沉锋 delayed | 同距离，后仰停剑再劈 | 1.05 / 0.16 / 1.10 | 24 | 1 / 0 |
-| 回天 spin | 侧后方 2.2 米以内，旋身扫击 | 0.60 / 0.22 / 0.95 | 15 | 3 / 2 |
-| 贯阵 thrust | 正面 2.2～4.1 米，踏步直刺 | 0.70 / 0.16 / 0.95 | 16 | 3 / 3 |
+| 回天 spin | 侧后方 2.65 米以内，旋身扫击 | 0.60 / 0.22 / 0.95 | 15 | 3 / 2 |
+| 贯阵 thrust | 正面 2.65～4.1 米，踏步直刺 | 0.70 / 0.16 / 0.95 | 16 | 3 / 3 |
 | 崩肩 shoulder | 正面 1.3 米以内，可防可闪，禁弹反和识破 | 0.46 / 0.12 / 0.80 | 9 | 3 / 4 |
 | 坠山 leap | 正面 4.1～5.8 米，锁向跳劈 | 1.15 / 0.18 / 1.35 | 26 | 3 / 8 |
 
@@ -114,9 +143,9 @@
 
 | 参数 | 初值 | 作用 |
 |---|---|---|
-| range、guardHalfAngle | 2.2 米、60° | 收招后尝试举剑的距离和正面半角，格挡时沿用此角度 |
+| range、guardHalfAngle | 2.62 米、60° | 收招后尝试举剑的距离和正面半角，格挡时沿用此角度 |
 | raise、hold、recoil | 0.18、0.70、0.18 秒 | 举剑、有效格挡、挡住后受力 |
-| counterRange、counterHalfAngle | 2.05 米、35° | 受力结束时再次检查，反击不转身 |
+| counterRange、counterHalfAngle | 2.50 米、35° | 受力结束时再次检查，反击不转身 |
 | counter | 12 伤害，0.42、0.14、0.75 秒 | 独立前摇、生效和收招，判定盒字段同回锋 |
 | retreatDistance、retreatTime、settle | 0.90 米、0.30 秒、0.25 秒 | 后撤距离、移动和停步时长，遇阻提前停 |
 
@@ -127,11 +156,11 @@
 | 横断 `sweep` | 10 | 0.55 秒 | 0.12 秒 | 0.58 秒 |
 | 回锋 `returnCut` | 12 | 0.32 秒 | 0.14 秒 | 0.75 秒 |
 
-- 每一刀可调 `damage`、`windup`、`active`、`recovery`、`hitCenter` 与 `hitHalfExtents`。两刀沿用敌人根配置的冲击、抗打断和可识破开关。
-- 横断生效结束后过 `linkDelay` 秒检查一次，默认 0.12 秒，必须短于横断完整收招。在 `linkRange` 2.05 米以内、正面左右各 `linkHalfAngle` 35 度且无遮挡，才会接回锋。未满足时按原时间收完横断，走回来不会补发。
-- 两刀不转身或追步，回锋后必须收招。原有 `attackInterval` 从整套结束时起算。可分别点两次 F 弹反，或提前按住 F 格挡。这里描述关闭分支的两刀对照。开启分支后可能接第三招，首领试玩默认使用骑士骨架。
+- 每一刀可调 `damage`、`windup`、`active`、`recovery`、`stepDistance`、`hitCenter` 与 `hitHalfExtents`。两刀沿用敌人根配置的冲击、抗打断和可识破开关。
+- 横断生效结束后过 `linkDelay` 秒检查一次，默认 0.12 秒，必须短于横断完整收招。在 `linkRange` 2.56 米以内、正面左右各 `linkHalfAngle` 35 度且无遮挡，才会接回锋。未满足时按原时间收完横断，走回来不会补发。
+- 横断跟步最多 0.38 米，回锋再进最多 0.22 米，均沿已锁定的方向出刀。原有 `attackInterval` 从整套结束时起算。可分别点两次 F 弹反，或提前按住 F 格挡。这里描述关闭分支的两刀对照。开启分支后可能接第三招，首领试玩默认使用骑士骨架。
 
-**C7a 调整首领接近**　[EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json) 中的 `bossApproach` 可整体省略。默认练习仍用原地敌人。编辑器中将 `enabled` 改为 `true`，从暂停菜单重新开始，即可让中央敌人接近。恢复为 `false` 后再重开即可还原。Windows 的 `BossPreview.cmd` 用 `-unityarpg-boss` 为本次进程启用首领，不会写回配置。重开仍是试玩，退出并正常启动可回到默认练习。
+**C7a 调整首领接近**　[EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json) 中的 `bossApproach` 可整体省略。默认练习的对手只在攻击时跟步。编辑器中将 `enabled` 改为 `true`，从暂停菜单重新开始，即可让中央敌人接近。恢复为 `false` 后再重开即可还原。Windows 的 `BossPreview.cmd` 用 `-unityarpg-boss` 为本次进程启用首领，不会写回配置。重开仍是试玩，退出并正常启动可回到默认练习。
 
 | bossApproach 字段 | 试玩初值 | 作用 |
 |---|---|---|
@@ -139,21 +168,24 @@
 | `alertRadius` | 7 米 | 范围内视线畅通才开始计时。退到圈外仍会追击 |
 | `speed` | 2.4 米/秒 | 朝向对齐后直线接近。挡路、没有平地落点时停止 |
 | `turnSpeed` | 270 度/秒 | 限制转向速度。首刀前摇开始后至收招结束不再转向和追击 |
-| `stopDistance` | 1.65 米 | 从远处接近到该距离停步，沿用练习场单击判定 |
-| `resumeDistance` | 1.9 米 | 停稳后超过该距离才重新接近，避免小步后退导致反复走停 |
+| `stopDistance` | 2.24 米 | 主动接近的停步距离，出刀后按各招跟步 |
+| `resumeDistance` | 2.50 米 | 停稳后超过该距离才重新接近，避免小步后退导致反复走停 |
 
 停步距离须小于再接近距离，再接近距离须小于警戒半径。开启配置时，若同时设置 `detectionRange`，再接近距离不能超过它。实际出刀仍受有效攻击范围、攻击间隔和遮挡限制。调整距离不会自动加长判定盒。
 
-**C1d 调整原地敌人**　编辑 [EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json)。想让中央敌人出手更频繁，可以先将 `attackInterval` 从默认的 0.8 改成 0.5，从菜单重开后在敌人身前观察。攻击间隔从上一招结束开始计算，前摇时长不受影响。
+**C1d 调整练习敌人**　编辑 [EnemyAttack.json](Assets/StreamingAssets/Config/EnemyAttack.json)。想让中央敌人出手更频繁，可以先将 `attackInterval` 从默认的 0.8 改成 0.5，从菜单重开后在敌人身前观察。攻击间隔从上一招结束开始计算，前摇时长不受影响。
 
 | 字段 | 默认值 | 含义 |
 |---|---|---|
-| `detectionRange` | 2.2 | 触发攻击的距离，单位米，至少 0.1。命中还要通过判定盒与遮挡检查 |
+| `detectionRange` | 2.80 | 触发攻击的距离，单位米，至少 0.1。命中还要通过判定盒与遮挡检查 |
 | `attackInterval` | 0.8 | 开始行动或收招后的等待秒数，可为 0 |
 | `damage` | 10 | 每招伤害，设为 0 时不会扣血或引起受击 |
 | `windup`、`active`、`recovery` | 0.65、0.15、0.65 | 前摇、生效、后摇，各至少 0.01 秒 |
-| `hitCenter` | `{"x":0,"y":1,"z":1}` | 判定盒在敌人局部坐标中的中心，正 Z 为前方 |
-| `hitHalfExtents` | `{"x":0.65,"y":0.6,"z":0.7}` | 判定盒各轴半长，单位米，各至少 0.01 |
+| `hitCenter` | `{"x":0,"y":1,"z":1.12}` | 判定盒在敌人局部坐标中的中心，正 Z 为前方 |
+| `hitHalfExtents` | `{"x":0.94,"y":0.64,"z":0.98}` | 判定盒各轴半长，单位米，各至少 0.01 |
+| `bladeExtension` | 0.32 | 剑身延长米数。判定范围由上方两个向量确定 |
+| `stopGap` | 1.40 | 跟步时预留的正面距离，已经贴身时不向外弹开 |
+| `stepDistance` | 0.36 | 默认练习单击的最大跟步米数。首领在各招配置中单独填写 |
 
 判定盒每个向量可留为 `null`，覆盖时需写全三个轴。
 
@@ -197,11 +229,11 @@ HUD 左上显示玩家生命；中键锁定后顶部显示目标名称与生命�
 
 首期六段实现、自动化验证与 Windows 构建已完成，实体键鼠验收待用户反馈。打开 `Assets/_Game/Scenes/CombatSandbox.unity` 并进入 Play Mode，点击 Game 视图后使用 WASD 移动、按住 Left Ctrl 奔跑、移动鼠标旋转自由镜头。鼠标中键锁定／解锁；锁定时左右拨动鼠标切换目标，角色面向目标，仍可侧移、后退和奔跑。相机在约 3.5 米距离跟随玩家，并限制俯仰角。
 
-左键按节奏打出斜风、逆月、横云、断岳，四刀合计 3 秒、54 点体力、66 点伤害、43 点架势伤害。未收刀时右键按下蓄力，提前松开执行普通突刺，蓄满 0.75 秒自动执行强化突刺。继续按住或松开都不会补发。攻击时停止自由移动，前摇可有限转向，生效段按上表踏步，重力继续。灰盒表现与实机手感仍需人工验收。
+左键按节奏打出斜风、逆月、横云、断岳，四刀合计 3 秒、42 点体力、66 点伤害、43 点架势伤害。未收刀时右键按下蓄力，提前松开执行普通突刺，蓄满 0.75 秒自动执行强化突刺。继续按住或松开都不会补发。攻击时停止自由移动，前摇可有限转向，前摇末段开始踏步，重力继续。灰盒表现与实机手感仍需人工验收。
 
 **3A 生命、死亡与重置已完成**：四个角色默认各 100 点生命，致命命中后隐藏、关闭碰撞，玩家死亡取消操作，目标死亡退出锁定。从菜单重开会重载整场，恢复角色、位置、生命、药量、相机与计数。
 
-**3B1 原地敌人攻击已完成**，请在 Editor 的 CombatSandbox 试玩：中央目标携带方块武器，玩家进入约 2.2 米且无遮挡时开始攻击，前摇后撤抬起、生效前伸、后摇收回；左右仍是静态靶子。前摇开始后敌人方向固定，可用移动躲开。单击扣玩家 10 点生命，前摇/生效/后摇为 0.65/0.15/0.65 秒，收招后间隔 0.8 秒，均为待调初值。敌人不会追击，失焦会冻结攻击，死亡和菜单重开会取消攻击。
+**练习场敌人**　中央目标在玩家进入 2.80 米且无遮挡时出手，前摇末段最多跟步 0.36 米，左右仍为静态靶子。前摇开始后敌人方向固定，可用移动躲开。单击扣玩家 10 点生命，前摇/生效/后摇为 0.65/0.15/0.65 秒，收招后间隔 0.8 秒，均为待调初值。敌人不会追击，失焦会冻结攻击，死亡和菜单重开会取消攻击。
 
 **3B2 玩家受击与短硬直已接入**：非致命受击时胶囊闪红约 0.15 秒，进入默认 0.3 秒硬直，取消攻击、蓄力、缓存和连段。硬直中停止水平运动和转向，重力继续；相机、锁定、敌人行动和菜单重开保持可用。期间按攻击键不会缓存，结束后须重新按下；重复受击刷新至 0.3 秒，不叠加时长且没有无敌帧。失焦保留硬直剩余时间，死亡、角色禁用和重置清除残留状态。敌人受到非致命伤害仍不硬直，尚无击退；玩家与锁定目标血条由 UI4 提供。
 
